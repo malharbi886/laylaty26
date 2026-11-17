@@ -6,6 +6,7 @@ on:
       - feature/laylaty-ai-secure-foundation
     paths:
       - 'laylaty-ai/foundation/**'
+      - 'laylaty-ai/saas/**'
       - '.github/workflows/laylaty-ai-foundation.yml'
   pull_request:
     paths:
@@ -25,7 +26,7 @@ jobs:
         run: php -v
       - name: Lint independent security foundation
         run: |
-          find laylaty-ai/foundation/src laylaty-ai/foundation/tests -type f -name '*.php' -print0 |
+          find laylaty-ai/foundation/src laylaty-ai/foundation/tests laylaty-ai/saas/src laylaty-ai/saas/tests -type f -name '*.php' -print0 |
           xargs -0 -n1 php -l
       - name: Run security foundation tests
         run: |
@@ -38,3 +39,4 @@ jobs:
           php laylaty-ai/foundation/tests/test_synthetic_accounts.php
           php laylaty-ai/foundation/tests/quote_accuracy_test.php
           php laylaty-ai/foundation/tests/all_store_conversations_test.php
+          php laylaty-ai/saas/tests/saas_tenant_test.php
