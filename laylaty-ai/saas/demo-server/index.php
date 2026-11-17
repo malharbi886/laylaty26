@@ -56,8 +56,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '')==='POST') {
             if (!is_array($selected) || !array_is_list($selected)) throw new InvalidArgumentException('Invalid services');
             $store->submit(issueId(),'sample-merchant',$name,$selected);
         } elseif ($action === 'review' && $role === 'admin') {
-            $store->review((string)($_POST['id'] ?? ''),'sample-admin',($_POST['decision'] ?? '')==='approve',pickVersion($_POST['version'] ?? null));
             if (!in_array($_POST['decision'] ?? '',['approve','reject'],true)) throw new DomainException('Invalid decision');
+            $store->review((string)($_POST['id'] ?? ''),'sample-admin',($_POST['decision'] === 'approve'),pickVersion($_POST['version'] ?? null));
         } elseif ($action === 'activate' && $role === 'admin') {
             $store->activate((string)($_POST['id'] ?? ''),'sample-admin',(string)($_POST['service'] ?? ''),pickVersion($_POST['version'] ?? null));
         } else {
@@ -71,27 +71,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '')==='POST') {
 }
 $flash=$_SESSION['flash']??null;unset($_SESSION['flash']);
 $items = $role==='admin' ? $store->listForAdmin('sample-admin') : [];
-$merchantItems = [];
-if ($role==='merchant') {
-    // The demo store doesn't expose a merchant-wide index; scan only the
-    // fixed local demo file for the one synthetic principal after locking.
-    $handle = @fopen($storagePath,'c+b');
-    if ($handle) {
-        if (flock($handle,LOCK_SH)) {
-            $raw=stream_get_contents($handle);
-            if (is_string($raw) && $raw!=='') {
-                $doc=json_decode($raw,true);
-                foreach (($doc['applications']??[]) as $item) {
-                    if (($item['merchant_id']??null)==='sample-merchant') {
-                        $merchantItems[]=$store->read($item['id'],'sample-merchant');
-                    }
-                }
-            }
-            flock($handle,LOCK_UN);
-        }
-        fclose($handle);
-    }
-}
+$merchantItems = $role==='merchant' ? $store->listForMerchant('sample-merchant') : [];
 $activeMerchant = array_filter($merchantItems,fn(array $a)=>in_array($a['status'],['PENDING','APPROVED'],true));
 ?>
 <!doctype html>
