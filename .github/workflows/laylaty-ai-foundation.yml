@@ -46,3 +46,4 @@ jobs:
           php laylaty-ai/saas/tests/demo_authorized_inbox_test.php
           php laylaty-ai/saas/tests/demo_account_registry_test.php
           php laylaty-ai/saas/tests/demo_store_connector_test.php
+          php laylaty-ai/saas/tests/demo_store_to_inbox_test.php
