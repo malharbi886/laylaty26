@@ -37,3 +37,4 @@ jobs:
           php laylaty-ai/foundation/tests/action_dispatch_test.php
           php laylaty-ai/foundation/tests/test_synthetic_accounts.php
           php laylaty-ai/foundation/tests/quote_accuracy_test.php
+          php laylaty-ai/foundation/tests/all_store_conversations_test.php
