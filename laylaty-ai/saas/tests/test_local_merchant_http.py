@@ -145,4 +145,4 @@ with tempfile.TemporaryDirectory(prefix="laylaty-smoke-") as storage:
             except subprocess.TimeoutExpired:
                 server.kill()
                 server.wait(timeout=5)
-print("TOTAL 12 HTTP flow checks passed")
+print("TOTAL 14 HTTP flow checks passed")
