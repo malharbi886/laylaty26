@@ -17,6 +17,7 @@ export type InstallClaim = Readonly<{
   store: string;
   approved: true;
   consented: true;
+  service_enabled: true;
   scopes: readonly ["catalog.read", "stock.read"];
   iat: number;
   exp: number;
@@ -48,7 +49,7 @@ export function issueSyntheticLaylatyProof(input: {
   const claim: InstallClaim = {
     iss: "LAYLATY", aud: "NABEEH",
     tenant: input.tenantId, actor: input.actorId, store: input.externalStoreId,
-    approved: true, consented: true, scopes: ["catalog.read", "stock.read"],
+    approved: true, consented: true, service_enabled: true, scopes: ["catalog.read", "stock.read"],
     iat: input.nowSeconds, exp: input.nowSeconds + 120,
     nonce: input.nonce ?? randomUUID(),
   };
@@ -103,7 +104,7 @@ export class LaylatyInstallProofVerifier {
     if (p.iss !== "LAYLATY" || p.aud !== "NABEEH"
         || p.tenant !== context.tenantId || p.actor !== context.actorId
         || p.store !== context.externalStoreId
-        || p.approved !== true || p.consented !== true
+        || p.approved !== true || p.consented !== true || p.service_enabled !== true
         || !Array.isArray(p.scopes) || p.scopes.length !== 2
         || p.scopes[0] !== "catalog.read" || p.scopes[1] !== "stock.read"
         || !Number.isSafeInteger(p.iat) || !Number.isSafeInteger(p.exp)
