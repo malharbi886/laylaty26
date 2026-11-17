@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../src/SaasTenantDirectory.php';
+require __DIR__.'/../src/DemoAccountRegistry.php';
+use CustomerAI\SaaS\DemoAccountRegistry;
+$registry=new DemoAccountRegistry();
+$count=0;
+function ok(bool $value,string $label):void {global $count;if(!$value)throw new RuntimeException('FAILED '.$label);$count++;echo "PASS $label\n";}
+function deny(callable $fn):bool {try{$fn();return false;}catch(DomainException|InvalidArgumentException $e){return true;}}
+$registry->registerUser('owner-alpha','owner@alpha.test','demo-password-alpha-123');
+$registry->registerUser('owner-beta','owner@beta.test','demo-password-beta-123');
+$registry->registerUser('staff-alpha','staff@alpha.test','demo-password-staff-123');
+$registry->registerUser('viewer-alpha','viewer@alpha.test','demo-password-view-123');
+ok($registry->verifyCredentials('OWNER@ALPHA.TEST','demo-password-alpha-123')==='owner-alpha','case-insensitive login');
+ok(deny(fn()=>$registry->verifyCredentials('owner@alpha.test','wrong')),'wrong password denied');
+ok(deny(fn()=>$registry->verifyCredentials('missing@test.test','wrong')),'unknown user denied');
+ok(deny(fn()=>$registry->registerUser('another-user','owner@alpha.test','long-demo-password-123')),'duplicate email denied');
+ok(deny(fn()=>$registry->registerUser('short-user','short@test.test','123')),'short password denied');
+$registry->registerTenant('tenant-alpha','شركة ألفا التجريبية','owner-alpha');
+$registry->registerTenant('tenant-beta','شركة بيتا التجريبية','owner-beta');
+ok($registry->membership('tenant-alpha','owner-alpha')['role']==='OWNER','company owner membership');
+ok(deny(fn()=>$registry->membership('tenant-beta','owner-alpha')),'owner not member of other company');
+ok(deny(fn()=>$registry->registerTenant('tenant-third','شركة ثالثة','missing-owner')),'unknown owner rejected');
+ok(deny(fn()=>$registry->addMember('tenant-alpha','owner-beta','staff-alpha','AGENT')),'other owner cannot add staff');
+$registry->addMember('tenant-alpha','owner-alpha','staff-alpha','AGENT');
+$registry->addMember('tenant-alpha','owner-alpha','viewer-alpha','VIEWER');
+ok($registry->membership('tenant-alpha','staff-alpha')['role']==='AGENT','staff membership created');
+ok(deny(fn()=>$registry->addMember('tenant-alpha','owner-alpha','staff-alpha','AGENT')),'duplicate membership denied');
+ok(deny(fn()=>$registry->addMember('tenant-alpha','owner-alpha','owner-beta','SUPERADMIN')),'unknown role rejected');
+$directory=$registry->directory();
+$directory->authorize('tenant-alpha','staff-alpha','conversation.write');
+ok(true,'agent can write conversations');
+ok(deny(fn()=>$directory->authorize('tenant-alpha','staff-alpha','knowledge.manage')),'agent cannot manage knowledge');
+ok(deny(fn()=>$directory->authorize('tenant-alpha','viewer-alpha','conversation.write')),'viewer cannot write');
+ok(deny(fn()=>$directory->authorize('tenant-beta','staff-alpha','conversation.read')),'cross-company permission blocked');
+$registry->setMemberActive('tenant-alpha','owner-alpha','staff-alpha',false);
+ok(deny(fn()=>$registry->membership('tenant-alpha','staff-alpha')),'disabled membership blocked');
+ok(deny(fn()=>$registry->directory()->authorize('tenant-alpha','staff-alpha','conversation.read')),'directory reflects disabled membership');
+ok(deny(fn()=>$registry->setMemberActive('tenant-alpha','owner-alpha','owner-alpha',false)),'owner cannot disable own owner membership');
+$registry->disableUser('viewer-alpha');
+ok(deny(fn()=>$registry->verifyCredentials('viewer@alpha.test','demo-password-view-123')),'disabled user login blocked');
+ok(deny(fn()=>$registry->membership('tenant-alpha','viewer-alpha')),'disabled user membership blocked');
+$registry->suspendTenant('tenant-beta','owner-beta');
+ok(deny(fn()=>$registry->membership('tenant-beta','owner-beta')),'suspended tenant blocked');
+ok(deny(fn()=>$registry->directory()->authorize('tenant-beta','owner-beta','conversation.read')),'suspended tenant directory denied');
+ok($registry->membership('tenant-alpha','owner-alpha')['role']==='OWNER','unrelated company unaffected');
+echo "TOTAL $count passed\n";
