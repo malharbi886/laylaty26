@@ -55,6 +55,7 @@ final class DemoLaylatyMerchantOnboarding
         if (!in_array($adminId, $this->adminIds, true)) throw new DomainException('Administrator required');
         $request =& $this->existing($requestId);
         if ($request['status'] !== 'PENDING') throw new DomainException('Application already reviewed');
+        if ($approved && $request['services'] === []) throw new DomainException('Services must be selected at registration');
         $request['status'] = $approved ? 'APPROVED' : 'REJECTED';
         $request['reviewed_by'] = $adminId;
         return $this->adminView($request);
@@ -63,7 +64,7 @@ final class DemoLaylatyMerchantOnboarding
     public function chooseServices(string $requestId, string $merchantId, array $codes): array
     {
         $request =& $this->owned($requestId,$merchantId);
-        if ($request['status'] !== 'APPROVED') throw new DomainException('Approval required before service selection');
+        if ($request['status'] !== 'PENDING') throw new DomainException('Service choices can change only while application is pending');
         if ($codes === [] || !array_is_list($codes) || count($codes) !== count(array_unique($codes))) {
             throw new InvalidArgumentException('Select unique services');
         }
@@ -120,7 +121,7 @@ final class DemoLaylatyMerchantOnboarding
         return [
             'id'=>$request['id'],'business_name'=>$request['business_name'],
             'status'=>$request['status'],'services'=>$request['services'],
-            'available_services'=>$request['status']==='APPROVED' ? self::SERVICES : [],
+            'available_services'=>$request['status']==='PENDING' ? self::SERVICES : [],
         ];
     }
 
