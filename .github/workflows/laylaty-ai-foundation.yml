@@ -49,3 +49,4 @@ jobs:
           php laylaty-ai/saas/tests/demo_store_to_inbox_test.php
           php laylaty-ai/saas/tests/demo_laylaty_bridge_test.php
           php laylaty-ai/saas/tests/demo_laylaty_merchant_onboarding_test.php
+          python3 laylaty-ai/saas/tests/test_merchant_signup_markup.py
