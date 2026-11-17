@@ -1,0 +1,142 @@
+<?php
+declare(strict_types=1);
+namespace CustomerAI\SaaS;
+use DomainException;
+use InvalidArgumentException;
+
+/**
+ * Prototype of Laylaty merchant onboarding/service-selection rules.
+ * NOT attached to Laylaty production signup, billing, or admin authentication.
+ */
+final class DemoLaylatyMerchantOnboarding
+{
+    public const SERVICES = [
+        'LAYLATY_MARKETPLACE' => 'متجر على منصة ليلتي',
+        'LAYLATY_POS' => 'نظام كاشير',
+        'LAYLATY_ACCOUNTING' => 'برنامج ليلتي المحاسبي',
+        'LAYLATY_HALLS' => 'برنامج ليلتي لإدارة القاعات',
+        'LAYLATY_AI' => 'موظف ليلتي الذكي',
+    ];
+    private array $requests = [];
+
+    /** Admin IDs are *trusted, pre-provisioned server identities* in this demo. */
+    public function __construct(private readonly array $adminIds)
+    {
+        if ($adminIds === [] || count($adminIds) !== count(array_unique($adminIds))) {
+            throw new InvalidArgumentException('Invalid configured administrators');
+        }
+        foreach ($adminIds as $id) {
+            if (!is_string($id) || trim($id) === '') throw new InvalidArgumentException('Invalid admin ID');
+        }
+    }
+
+    public function submit(string $requestId, string $merchantId, string $businessName): array
+    {
+        self::validId($requestId);
+        self::validId($merchantId);
+        if (trim($businessName) === '' || strlen($businessName) > 200 || isset($this->requests[$requestId])) {
+            throw new InvalidArgumentException('Invalid or duplicate application');
+        }
+        foreach ($this->requests as $existing) {
+            if ($existing['merchant_id'] === $merchantId
+                && in_array($existing['status'], ['PENDING', 'APPROVED'], true)) {
+                throw new DomainException('Merchant already has an active application');
+            }
+        }
+        $this->requests[$requestId] = [
+            'id'=>$requestId,'merchant_id'=>$merchantId,'business_name'=>$businessName,
+            'status'=>'PENDING','reviewed_by'=>null,'services'=>[]
+        ];
+        return $this->read($requestId,$merchantId);
+    }
+
+    public function review(string $requestId, string $adminId, bool $approved): array
+    {
+        if (!in_array($adminId, $this->adminIds, true)) throw new DomainException('Administrator required');
+        $request =& $this->existing($requestId);
+        if ($request['status'] !== 'PENDING') throw new DomainException('Application already reviewed');
+        $request['status'] = $approved ? 'APPROVED' : 'REJECTED';
+        $request['reviewed_by'] = $adminId;
+        return $this->adminView($request);
+    }
+
+    public function chooseServices(string $requestId, string $merchantId, array $codes): array
+    {
+        $request =& $this->owned($requestId,$merchantId);
+        if ($request['status'] !== 'APPROVED') throw new DomainException('Approval required before service selection');
+        if ($codes === [] || !array_is_list($codes) || count($codes) !== count(array_unique($codes))) {
+            throw new InvalidArgumentException('Select unique services');
+        }
+        foreach ($codes as $code) {
+            if (!is_string($code) || !array_key_exists($code,self::SERVICES)) {
+                throw new InvalidArgumentException('Unknown service');
+            }
+        }
+        // Selection is NOT activation. Each service requires its own provisioning/terms.
+        $request['services'] = array_fill_keys($codes, 'SELECTED');
+        return $this->read($requestId,$merchantId);
+    }
+
+    public function serviceStatus(string $requestId, string $merchantId, string $code): string
+    {
+        $request =& $this->owned($requestId,$merchantId);
+        if ($request['status'] !== 'APPROVED') throw new DomainException('Not approved');
+        if (!array_key_exists($code,self::SERVICES)) throw new InvalidArgumentException('Unknown service');
+        return $request['services'][$code] ?? 'NOT_SELECTED';
+    }
+
+    public function activate(string $requestId, string $adminId, string $code): void
+    {
+        if (!in_array($adminId,$this->adminIds,true)) throw new DomainException('Administrator required');
+        $request =& $this->existing($requestId);
+        if ($request['status'] !== 'APPROVED' || ($request['services'][$code] ?? null) !== 'SELECTED') {
+            throw new DomainException('Service not selected or application not approved');
+        }
+        // Admin demonstration only. Production requires billing/eligibility and fulfillment checks.
+        $request['services'][$code]='ACTIVE';
+    }
+
+    public function read(string $requestId,string $merchantId): array
+    {
+        $request =& $this->owned($requestId,$merchantId);
+        return $this->merchantView($request);
+    }
+
+    private function &existing(string $requestId): array
+    {
+        if (!isset($this->requests[$requestId])) throw new DomainException('Application not found');
+        return $this->requests[$requestId];
+    }
+
+    private function &owned(string $requestId,string $merchantId): array
+    {
+        $request =& $this->existing($requestId);
+        if ($request['merchant_id'] !== $merchantId) throw new DomainException('Application not found');
+        return $request;
+    }
+
+    private function merchantView(array $request): array
+    {
+        return [
+            'id'=>$request['id'],'business_name'=>$request['business_name'],
+            'status'=>$request['status'],'services'=>$request['services'],
+            'available_services'=>$request['status']==='APPROVED' ? self::SERVICES : [],
+        ];
+    }
+
+    private function adminView(array $request): array
+    {
+        return [
+            'id'=>$request['id'],'merchant_id'=>$request['merchant_id'],
+            'business_name'=>$request['business_name'],'status'=>$request['status'],
+            'reviewed_by'=>$request['reviewed_by'],'services'=>$request['services']
+        ];
+    }
+
+    private static function validId(string $id): void
+    {
+        if (!preg_match('/^[a-z0-9][a-z0-9-]{2,79}$/D',$id)) {
+            throw new InvalidArgumentException('Invalid identifier');
+        }
+    }
+}
