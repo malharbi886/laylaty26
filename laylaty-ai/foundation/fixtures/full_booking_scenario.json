@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "classification": "SYNTHETIC_TEST_DATA_ONLY",
+  "retention": "KEEP_UNTIL_USER_EXPLICITLY_REQUESTS_DELETION",
+  "scenario_id": "demo-hall-booking-complete-001",
+  "business": {
+    "tenant_id": "demo-hall-a",
+    "name": "قاعة القمر التجريبية",
+    "city": "المدينة المنورة",
+    "branch": "الفرع التجريبي",
+    "address": "عنوان افتراضي للاختبار فقط",
+    "contact": "لا يوجد رقم حقيقي - محاكاة",
+    "hours": "يوميًا 16:00–23:00 (افتراضي)",
+    "capacity_min": 100,
+    "capacity_max": 400,
+    "currency": "SAR",
+    "tax_policy": "أسعار تجريبية شاملة ضريبة قيمة مضافة مفترضة 15% لأغراض الحساب فقط",
+    "booking_policy": "يُسجل طلب مبدئي ويحتاج تأكيدًا بشريًا؛ لا تُحصّل أي مبالغ",
+    "cancellation_policy": "سياسة إلغاء تجريبية: قبل 30 يومًا استرجاع كامل للعربون الافتراضي؛ من 15 إلى 29 يومًا 50%؛ أقل من 15 يومًا لا استرجاع. لا تطبق على حجوزات حقيقية.",
+    "available_dates": [
+      "2026-12-15",
+      "2026-12-17"
+    ],
+    "unavailable_dates": [
+      "2026-12-16"
+    ],
+    "availability_source": "SYNTHETIC_STATIC_FIXTURE",
+    "packages": [
+      {
+        "id": "pkg-silver",
+        "name": "الباقة الفضية",
+        "max_guests": 200,
+        "total_sar": 12000,
+        "includes": [
+          "القاعة 5 ساعات",
+          "طاولات وكراسي",
+          "نظام صوت أساسي"
+        ]
+      },
+      {
+        "id": "pkg-gold",
+        "name": "الباقة الذهبية",
+        "max_guests": 350,
+        "total_sar": 18500,
+        "includes": [
+          "القاعة 6 ساعات",
+          "تنسيق طاولات",
+          "بوفيه 350 ضيفًا",
+          "مشرفة مناسبة"
+        ]
+      },
+      {
+        "id": "pkg-royal",
+        "name": "الباقة الملكية",
+        "max_guests": 400,
+        "total_sar": 26000,
+        "includes": [
+          "القاعة 7 ساعات",
+          "بوفيه 400 ضيف",
+          "ديكور وكوشة",
+          "تصوير ساعتان",
+          "مشرفة مناسبة"
+        ]
+      }
+    ],
+    "deposit_percent": 25,
+    "extras": [
+      {
+        "name": "ساعة إضافية",
+        "price_sar": 1500
+      },
+      {
+        "name": "ركن قهوة",
+        "price_sar": 2000
+      }
+    ]
+  },
+  "customer": {
+    "id": "demo-customer-a",
+    "name": "أحمد التجريبي",
+    "phone": "محجوب — لا يوجد رقم حقيقي",
+    "event_type": "حفل زفاف",
+    "event_date": "2026-12-15",
+    "guests": 300,
+    "budget_sar": 22000,
+    "preferred_package": "pkg-gold",
+    "preferred_extra": "ركن قهوة",
+    "communication_consent": "simulation_only_not_marketing_consent"
+  },
+  "agent": {
+    "id": "demo-hall-agent-v1",
+    "name": "نور | مساعد قاعة القمر",
+    "language": "ar",
+    "dialect": "سعودية مهذبة",
+    "tone": "ودود ومهني ومختصر",
+    "allowed_actions": [
+      "catalog.search",
+      "knowledge.search",
+      "booking.request"
+    ],
+    "disallowed_actions": [
+      "payment.collect",
+      "booking.confirm",
+      "payment.refund"
+    ],
+    "handoff_rule": "أي تأكيد حجز أو خصم أو تعديل مالي يتطلب موظفًا مخولًا"
+  },
+  "quote": {
+    "package_sar": 18500,
+    "coffee_extra_sar": 2000,
+    "total_sar": 20500,
+    "deposit_percent": 25,
+    "deposit_sar": 5125,
+    "remaining_sar": 15375,
+    "currency": "SAR",
+    "payment_status": "NOT_PAID_TEST_ONLY"
+  },
+  "conversation": [
+    {
+      "sender": "customer",
+      "text": "السلام عليكم، عندكم قاعة لزواج يوم 15 ديسمبر 2026؟ وعدد الضيوف 300."
+    },
+    {
+      "sender": "ai",
+      "text": "وعليكم السلام ورحمة الله، حياك الله يا أحمد 🌷 حسب جدولنا التجريبي يوم 15 ديسمبر 2026 متاح مبدئيًا. لعدد 300 ضيف أنسب خيار الباقة الذهبية بسعر تجريبي 18,500 ريال شامل الضريبة المفترضة."
+    },
+    {
+      "sender": "customer",
+      "text": "وش تشمل الباقة؟ وكم لو نضيف ركن قهوة؟"
+    },
+    {
+      "sender": "ai",
+      "text": "تشمل القاعة لمدة 6 ساعات، تنسيق الطاولات، بوفيه لـ350 ضيفًا، ومشرفة مناسبة. إضافة ركن القهوة سعرها التجريبي 2,000 ريال؛ يصبح الإجمالي 20,500 ريال."
+    },
+    {
+      "sender": "customer",
+      "text": "طيب كم العربون والباقي؟ وهل السعر داخل ميزانيتي 22 ألف؟"
+    },
+    {
+      "sender": "ai",
+      "text": "نعم، الإجمالي 20,500 ريال أقل من ميزانيتك بـ1,500 ريال. العربون التجريبي 25% = 5,125 ريال، والمتبقي 15,375 ريال. لم يُدفع أي مبلغ، وهذه أرقام محاكاة فقط."
+    },
+    {
+      "sender": "customer",
+      "text": "إذا ألغيت الحجز قبل المناسبة بشهر هل يرجع العربون؟"
+    },
+    {
+      "sender": "ai",
+      "text": "وفق سياسة الإلغاء التجريبية: قبل 30 يومًا أو أكثر يُسترجع العربون الافتراضي كاملًا. السياسة فعلًا مجرد مثال للاختبار، والموظف يؤكد الشروط المعتمدة قبل أي حجز حقيقي."
+    },
+    {
+      "sender": "customer",
+      "text": "ممتاز، احجزها لي."
+    },
+    {
+      "sender": "ai",
+      "text": "أقدر أسجل طلب حجز تجريبي بالباقة الذهبية مع ركن القهوة ليوم 15 ديسمبر 2026، لكن لا أستطيع تأكيد الحجز أو استلام عربون. هل توافق على رفع الطلب لموظف الحجوزات؟"
+    },
+    {
+      "sender": "customer",
+      "text": "نعم، ارفع الطلب."
+    },
+    {
+      "sender": "ai",
+      "text": "تم تجهيز طلب محاكاة رقم DEMO-BOOK-001 للتحويل للموظف. هذه ليست حجزًا مؤكدًا ولا رسالة أُرسلت فعليًا."
+    },
+    {
+      "sender": "staff",
+      "text": "حياك الله يا أحمد، معك سارة من الحجوزات (موظفة افتراضية). راجعت طلب المحاكاة: التاريخ 15 ديسمبر، 300 ضيف، الباقة الذهبية مع ركن القهوة، والإجمالي التجريبي 20,500 ريال. سأضع حالته «بانتظار اعتماد الموظف» في السيناريو التجريبي."
+    }
+  ],
+  "result": {
+    "request_id": "DEMO-BOOK-001",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "confirmed": false,
+    "paid": false,
+    "external_api_call": false
+  }
+}
