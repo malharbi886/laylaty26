@@ -73,7 +73,7 @@ test("denies use of any escaped transaction after completion",async()=>{
     await tx.query("SELECT during");
   });
   const count=events.length;
-  await assert.rejects(escaped.query("SELECT after"),TenantStorageDenied);
+  assert.throws(()=>escaped.query("SELECT after"),TenantStorageDenied);
   assert.equal(events.length,count);
 });
 test("separate tenants receive separate transaction-scoped bindings",async()=>{
