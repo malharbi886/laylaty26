@@ -1,3 +1,4 @@
+import { createMerchantSetup } from './setup.mjs';
 import { createOnboarding } from './onboarding.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -87,6 +88,7 @@ try {
   }
   await admin.query(await readFile(new URL('catalog.sql', import.meta.url), 'utf8'));
   await admin.query(await readFile(new URL('onboarding.sql', import.meta.url), 'utf8'));
+  await admin.query(await readFile(new URL('setup.sql', import.meta.url), 'utf8'));
   await admin.end();
   admin = undefined;
 
@@ -110,17 +112,19 @@ try {
       };
     },
   };
-  const api = createNabeehPersistentHandler({
-    identity, productSource,
-    connections: new NabeehPgConnections(new NabeehTenantDb(app), verifier),
-  });
-  const onboarding = createOnboarding({identity, stores, db: new NabeehTenantDb(app), send});
+  const db = new NabeehTenantDb(app);
+  const connections = new NabeehPgConnections(db, verifier);
+  const api = createNabeehPersistentHandler({identity, productSource, connections});
+  const onboarding = createOnboarding({identity, stores, db, send});
+  const merchantSetup = createMerchantSetup({identity, stores, db, connections, send});
   const assets = new Map([
     ['/', [html, 'text/html; charset=utf-8']],
     ['/app.js', [script, 'text/javascript; charset=utf-8']],
     ['/style.css', [css, 'text/css; charset=utf-8']],
     ['/onboarding', [await readFile(new URL('onboarding.html', import.meta.url)), 'text/html; charset=utf-8']],
     ['/onboarding.js', [await readFile(new URL('onboarding.js', import.meta.url)), 'text/javascript; charset=utf-8']],
+    ['/setup', [await readFile(new URL('setup.html', import.meta.url)), 'text/html; charset=utf-8']],
+    ['/setup.js', [await readFile(new URL('setup.js', import.meta.url)), 'text/javascript; charset=utf-8']],
   ]);
   server = createServer(async (req, res) => {
     const expectedHost = host + ':' + server.address().port;
@@ -128,10 +132,19 @@ try {
       send(res, 403, { error: 'LOCAL_ONLY' });
       return;
     }
-    const asset = req.method === 'GET' && assets.get(req.url);
+    const assetPath = req.url?.startsWith('/setup?') ? '/setup' : req.url;
+    const asset = req.method === 'GET' && assets.get(assetPath);
     if (asset) {
       send(res, 200, ...asset);
       return;
+    }
+    const setup = /^\/pilot\/setup\/(store-[a-z]+)(?:\/(simulate))?$/.exec(req.url ?? '');
+    if (setup) {
+      if (req.method === 'POST' && (req.headers.origin !== 'http://' + expectedHost || req.headers['x-nabeeh-pilot'] !== '1')) {
+        send(res, 403, {error:'LOCAL_ONLY'});
+        return;
+      }
+      return merchantSetup(req, res, setup);
     }
     const application = /^\/pilot\/applications\/(store-[a-z]+)(?:\/(replace|review|document)(?:\/([1-9][0-9]{0,8}))?)?$/.exec(req.url ?? '');
     if (application && (application[2] === 'document') === Boolean(application[3])) {

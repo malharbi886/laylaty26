@@ -1,15 +1,15 @@
 const fields = 'id,source,state,revision,file_name,note';
 const maxAttachment = 1024 * 1024;
 
-class InvalidRequest extends Error {}
+export class InvalidRequest extends Error {}
 
-async function readJson(req) {
+export async function readJson(req, limit = 1_400_000) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new InvalidRequest();
   const parts = [];
   let size = 0;
   for await (const part of req.iterator({destroyOnReturn: false})) {
     size += part.length;
-    if (size > 1_400_000) throw new InvalidRequest();
+    if (size > limit) throw new InvalidRequest();
     parts.push(part);
   }
   try {

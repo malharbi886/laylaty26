@@ -33,3 +33,15 @@ bdi{overflow-wrap:anywhere}
 #review button,#submit-application{margin-top:.75rem}
 #result,#review-note{color:#681B3B;overflow-wrap:anywhere}
 #current-file{overflow-wrap:anywhere}
+.setup-page{max-width:1050px}
+.setup-tools:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.setup-tools section{min-width:0}
+.setup-tools textarea{display:block;width:100%;font:inherit;padding:.5rem;border:1px solid #681b3b;border-radius:9px}
+.setup-tools fieldset{min-width:0;margin:0 0 .75rem;border:1px solid #e9dee1;border-radius:9px}
+.setup-tools fieldset label{display:block;margin:.5rem 0}
+.setup-tools fieldset button,.setup-tools form>button{margin-top:.75rem}
+.setup-progress{display:grid;gap:.5rem;padding-inline-start:1.5rem}
+.setup-progress[hidden]{display:none}
+.setup-progress strong{color:#681b3b;margin-inline-start:.5rem}
+.simulation-output{background:#faf4f6;padding:1rem;border-radius:9px;margin:1rem 0;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:720px){.setup-tools:not([hidden]){grid-template-columns:1fr}}

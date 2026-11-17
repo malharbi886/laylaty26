@@ -229,6 +229,75 @@ export class NabeehPgConnections {
     });
   }
 
+  async previewCatalog(ctx: PersistentContext, question: string) {
+    valid(ctx);
+    if (typeof question !== "string" || !question.trim() || [...question].length > 500 || question.includes("\0")) {
+      throw new ConnectorDenied("Invalid question");
+    }
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      await assertMember(tx, ctx, true);
+      const {rows} = await tx.query<{id: string}>(
+        "SELECT id FROM nabeeh_connector_installations WHERE tenant_id=$1 AND provider='LAYLATY' AND external_store_id=$2 " +
+        "AND status='ACTIVE' AND scopes @> ARRAY['catalog.read','stock.read']::text[]",
+        [ctx.tenantId, ctx.externalStoreId],
+      );
+      if (!rows[0]) {
+        return {outcome: "HUMAN_HANDOFF", reply: "اربط الكتالوج التجريبي لاختبار الإجابة عن المنتجات.",
+          version: null, reason: "CATALOG_UNAVAILABLE"};
+      }
+      return this.catalogReply(tx, ctx, rows[0].id, question.trim());
+    });
+  }
+
+  private async catalogReply(tx: TenantTransaction, ctx: PersistentContext, connectionId: string, question: string) {
+    const words = significant(question);
+    const catalog = await tx.query<{
+      sku:string;name:string;price_halalas:string;stock:string;currency:string;source_observed_at:Date;source_version:string;
+    }>(
+      "SELECT p.sku,p.name,p.price_halalas,p.stock,p.currency,p.source_observed_at,p.source_version " +
+      "FROM nabeeh_catalog_products p JOIN nabeeh_connector_installations c " +
+      "ON (p.tenant_id,p.connection_id)=(c.tenant_id,c.id) " +
+      "WHERE p.tenant_id=$1 AND p.connection_id=$2 AND c.status='ACTIVE' " +
+      "AND c.scopes @> ARRAY['catalog.read','stock.read']::text[] LIMIT 501",
+      [ctx.tenantId, connectionId],
+    );
+    const requiresStaff = /(?:^| )(?:ال)?(?:حجز|دفع|استرجاع|ارجاع|فاتوره|طلب|توصيل|الغاء|الغ|اشتر|شراء|موعد)(?: |$)/u.test(normalize(question));
+    const matches = requiresStaff || catalog.rows.length > 500 || !words.length ? [] : catalog.rows.flatMap(row => {
+      const productWords = significant(row.name);
+      const partial = words.every(word => productWords.includes(word));
+      const fullName = partial && productWords.every(word => words.includes(word));
+      const sku = normalize(row.sku);
+      const exactSku = words.includes(sku) && words.every(word => word === sku || productWords.includes(word));
+      const score = exactSku ? 3 : fullName ? 2 : partial ? 1 : 0;
+      return score ? [{row, score}] : [];
+    }).sort((a,b) => b.score-a.score);
+    const best = matches.filter(match => match.score === matches[0].score);
+    let outcome: ConversationRow["outcome"] = "HUMAN_HANDOFF";
+    let reply = "ستُحال هذه المسألة إلى فريق المتجر.";
+    let reason = requiresStaff ? "REQUIRES_STAFF" : "NO_MATCH";
+    let version: number | null = null;
+    if (best.length > 1) {
+      outcome = "CLARIFY";
+      reason = "AMBIGUOUS";
+      reply = "أي منتج تقصد؟ " + best.slice(0,5).map(({row}) => row.name + " (" + row.sku + ")").join("، ");
+    } else if (best.length === 1) {
+      const {row} = best[0];
+      const answer = answerFromSnapshot({
+        externalStoreId:ctx.externalStoreId, sku:row.sku, name:row.name, currency:row.currency,
+        priceHalalas:Number(row.price_halalas), stock:Number(row.stock),
+        updatedAtMs:row.source_observed_at.getTime(), sourceVersion:Number(row.source_version),
+      }, ctx.externalStoreId, row.sku, "NABEEH_CATALOG_SNAPSHOT");
+      reason = "UNVERIFIED_SNAPSHOT";
+      if (answer.outcome === "ANSWERED") {
+        reason = "CATALOG_SNAPSHOT";
+        outcome = answer.outcome;
+        reply = answer.text;
+        version = answer.sourceVersion;
+      }
+    }
+    return {outcome, reply, version, reason};
+  }
+
   async ask(ctx: PersistentContext, requestId: string, question: string): Promise<ConversationRow> {
     valid(ctx);
     if (typeof requestId !== "string" || !TENANT_UUID.test(requestId) ||
@@ -259,53 +328,13 @@ export class NabeehPgConnections {
       if (existing) return existing;
       if (!link.allowed) throw new ConnectorDenied("Conversation unavailable");
 
-      const words = significant(question);
-      const catalog = await tx.query<{
-        sku:string;name:string;price_halalas:string;stock:string;currency:string;source_observed_at:Date;source_version:string;
-      }>(
-        "SELECT p.sku,p.name,p.price_halalas,p.stock,p.currency,p.source_observed_at,p.source_version " +
-        "FROM nabeeh_catalog_products p JOIN nabeeh_connector_installations c " +
-        "ON (p.tenant_id,p.connection_id)=(c.tenant_id,c.id) " +
-        "WHERE p.tenant_id=$1 AND p.connection_id=$2 AND c.status='ACTIVE' " +
-        "AND c.scopes @> ARRAY['catalog.read','stock.read']::text[] LIMIT 501",
-        [ctx.tenantId, link.id],
-      );
-      const requiresStaff = /(?:^| )(?:ال)?(?:حجز|دفع|استرجاع|ارجاع|فاتوره|طلب|توصيل|الغاء|الغ|اشتر|شراء|موعد)(?: |$)/u.test(normalize(question));
-      const matches = requiresStaff || catalog.rows.length > 500 || !words.length ? [] : catalog.rows.flatMap(row => {
-        const productWords = significant(row.name);
-        const partial = words.every(word => productWords.includes(word));
-        const fullName = partial && productWords.every(word => words.includes(word));
-        const sku = normalize(row.sku);
-        const exactSku = words.includes(sku) && words.every(word => word === sku || productWords.includes(word));
-        const score = exactSku ? 3 : fullName ? 2 : partial ? 1 : 0;
-        return score ? [{row, score}] : [];
-      }).sort((a,b) => b.score-a.score);
-      const best = matches.filter(match => match.score === matches[0].score);
-      let outcome: ConversationRow["outcome"] = "HUMAN_HANDOFF";
-      let reply = handoff;
-      let version: number | null = null;
-      if (best.length > 1) {
-        outcome = "CLARIFY";
-        reply = "أي منتج تقصد؟ " + best.slice(0,5).map(({row}) => row.name + " (" + row.sku + ")").join("، ");
-      } else if (best.length === 1) {
-        const {row} = best[0];
-        const answer = answerFromSnapshot({
-          externalStoreId:ctx.externalStoreId, sku:row.sku, name:row.name, currency:row.currency,
-          priceHalalas:Number(row.price_halalas), stock:Number(row.stock),
-          updatedAtMs:row.source_observed_at.getTime(), sourceVersion:Number(row.source_version),
-        }, ctx.externalStoreId, row.sku, "NABEEH_CATALOG_SNAPSHOT");
-        if (answer.outcome === "ANSWERED") {
-          outcome = answer.outcome;
-          reply = answer.text;
-          version = answer.sourceVersion;
-        }
-      }
+      const {outcome, reply, version} = await this.catalogReply(tx, ctx, link.id, question);
       const saved = await tx.query<ConversationRow>(
         "INSERT INTO nabeeh_conversation_turns(tenant_id,connection_id,actor_id,request_id,question,outcome,reply,source_version) " +
         "SELECT $1,$2,$3,$4,$5,$6,$7,$8 FROM nabeeh_connector_installations " +
         "WHERE tenant_id=$1 AND id=$2 AND status='ACTIVE' AND scopes @> ARRAY['catalog.read','stock.read']::text[] " +
         "ON CONFLICT (tenant_id,connection_id,actor_id,request_id) DO NOTHING RETURNING " + turnFields,
-        [...key,question,outcome,reply,version],
+        [...key,question,outcome,outcome === "HUMAN_HANDOFF" ? handoff : reply,version],
       );
       const turn = saved.rows[0] ?? await find();
       if (!turn) throw new ConnectorDenied("Conversation unavailable");

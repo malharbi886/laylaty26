@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>إعداد نبيه</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/setup.js" defer></script>
+</head>
+<body>
+<main class="setup-page">
+  <header class="onboarding-brand">
+    <p class="brand">نبيه <span lang="en" dir="ltr">NABEEH AI</span></p>
+    <h1>إعداد نبيه</h1>
+    <p>احفظ معرفة متجرك وجرّب الإجابة قبل إطلاق المساعد.</p>
+    <a href="/onboarding">طلبات تسجيل التجار</a>
+  </header>
+  <section aria-labelledby="progress-heading">
+    <h2 id="progress-heading">جاهزية المتجر</h2>
+    <label for="setup-store">المتجر التجريبي</label>
+    <select id="setup-store">
+      <option value="store-rose">روز المدينة</option>
+      <option value="store-cake">حلويات القمر</option>
+    </select>
+    <p id="setup-status" role="status">جارٍ التحقق من حالة التسجيل…</p>
+    <ol id="setup-progress" class="setup-progress" hidden>
+      <li>قبول التسجيل <strong id="approval-step"></strong></li>
+      <li>حفظ معلومات المتجر <strong id="knowledge-step"></strong></li>
+      <li>تجربة المساعد <strong id="preview-step"></strong></li>
+    </ol>
+  </section>
+  <div id="setup-tools" class="setup-tools" hidden>
+    <section aria-labelledby="knowledge-heading">
+      <h2 id="knowledge-heading">معرفة المتجر</h2>
+      <form id="knowledge">
+        <label for="store-policy">سياسة المتجر</label>
+        <textarea id="store-policy" maxlength="1500" rows="4"></textarea>
+        <h3>الأسئلة الشائعة</h3>
+        <div id="faqs"></div>
+        <div class="actions">
+          <button id="add-faq" type="button" class="secondary">إضافة سؤال</button>
+          <button id="save-knowledge" type="submit">حفظ المعرفة</button>
+        </div>
+      </form>
+      <p id="knowledge-status" role="status"></p>
+    </section>
+    <section aria-labelledby="simulation-heading">
+      <h2 id="simulation-heading">جرّب نبيه</h2>
+      <p>المحاكاة لا ترسل رسائل للعملاء ولا تنشئ طلبات متابعة.</p>
+      <div class="actions">
+        <button type="button" class="secondary" data-question="ما هي سياسة المتجر؟">جرّب سؤالًا عن السياسة</button>
+        <button type="button" class="secondary" data-question="أحتاج مساعدة في الإرجاع">جرّب التحويل</button>
+      </div>
+      <form id="simulation">
+        <label for="setup-question">السؤال</label>
+        <input id="setup-question" maxlength="500" required>
+        <button type="submit">اختبار الإجابة</button>
+      </form>
+      <div id="simulation-output" class="simulation-output" aria-live="polite" hidden>
+        <strong id="simulation-source"></strong>
+        <p id="simulation-reply"></p>
+      </div>
+      <p id="simulation-status" role="status"></p>
+      <a href="/">الكتالوج والربط التجريبي</a>
+    </section>
+  </div>
+</main>
+</body>
+</html>

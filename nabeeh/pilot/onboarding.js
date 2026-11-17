@@ -18,6 +18,8 @@ function render() {
   element('submit-application').disabled = busy || (needsDocument && !documentInput.files.length);
   element('submit-application').textContent = editing ? 'إعادة إرسال الطلب' : 'إرسال الطلب';
   element('reference').hidden = !application;
+  element('open-setup').hidden = application?.state !== 'approved';
+  element('open-setup').href = '/setup?store=' + encodeURIComponent(merchant.value);
   element('application-id').textContent = application?.id ?? '';
   element('review-note').hidden = !application?.note;
   element('review-note').textContent = application?.note ?? '';
