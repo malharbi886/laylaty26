@@ -32,3 +32,4 @@ jobs:
           php laylaty-ai/foundation/tests/security_test.php
           php laylaty-ai/foundation/tests/extended_security_test.php
           php laylaty-ai/foundation/tests/conversation_state_test.php
+          php laylaty-ai/foundation/tests/agent_policy_test.php
