@@ -33,7 +33,8 @@ export class NabeehJwtIdentity implements SessionIdentity {
       throw new TypeError("HTTPS identity issuer required");
     }
     if(!/^[a-zA-Z0-9._:-]{3,160}$/.test(input.audience)) throw new TypeError("Invalid API audience");
-    this.issuer=issuer.href;
+    // Issuer comparison must preserve the provider's exact configured string.
+    this.issuer=input.issuer;
     this.audience=input.audience;
     this.keyProvider=input.keyProvider;
   }
