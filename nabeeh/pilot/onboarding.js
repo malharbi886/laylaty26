@@ -25,14 +25,15 @@ function render() {
   element('current-file').textContent = application?.file_name ? 'المرفق: ' + application.file_name : '';
   element('review').hidden = application?.state !== 'pending';
   element('request-changes').hidden = application?.source !== 'external';
+  element('download-document').hidden = !application?.file_name;
   element('changes').disabled = busy || !note.value.trim();
-  for (const control of [merchant,source,documentInput,note,element('approve'),element('refresh-application')]) control.disabled = busy;
+  for (const control of [merchant,source,documentInput,note,element('approve'),element('download-document'),element('refresh-application')]) control.disabled = busy;
   const states = {pending:'قيد المراجعة',changes:'يحتاج تعديلًا',approved:'تم قبول الطلب'};
   element('application-status').textContent = busy ? 'جارٍ تحديث الطلب…' :
     states[application?.state] ?? (hasAccess ? 'لم يُرسل طلب لهذا المتجر.' : 'حالة الطلب غير متاحة.');
 }
 
-async function request(path, method, token, body) {
+async function request(path, method, token, body, download = false) {
   const res = await fetch(path, {
     method,
     headers: {
@@ -43,7 +44,7 @@ async function request(path, method, token, body) {
     ...(body && {body:JSON.stringify(body)}),
   });
   if (!res.ok) throw new Error(String(res.status));
-  return res.json();
+  return download ? res : res.json();
 }
 
 async function run(action = 'load', decision) {
@@ -54,9 +55,23 @@ async function run(action = 'load', decision) {
   element('result').textContent = '';
   render();
   try {
-    const identity = action === 'review' ? '/pilot/staff/' : '/pilot/session/';
+    const identity = action === 'review' || action === 'download' ? '/pilot/staff/' : '/pilot/session/';
     const {token} = await request(identity + id, 'POST');
     let result;
+    if (action === 'download') {
+      const response = await request(path + '/document/' + application.revision, 'GET', token, undefined, true);
+      const attachment = await response.blob();
+      const link = document.createElement('a');
+      const attachmentUrl = URL.createObjectURL(attachment);
+      link.href = attachmentUrl;
+      link.download = /filename="(nabeeh-document\.(?:pdf|png|jpg))"/.exec(response.headers.get('Content-Disposition'))?.[1]
+        ?? 'nabeeh-document';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(attachmentUrl), 1000);
+      return;
+    }
     if (action === 'load') {
       result = await request(path, 'GET', token);
     } else if (action === 'review') {
@@ -80,7 +95,7 @@ async function run(action = 'load', decision) {
     documentInput.value = '';
     note.value = '';
   } catch (error) {
-    element('result').textContent = error.message === '409' ? 'تغيّرت حالة الطلب. حدّثها ثم أعد المحاولة.' :
+    element('result').textContent = ['404','409'].includes(error.message) ? 'تغيّرت حالة الطلب. حدّثها ثم أعد المحاولة.' :
       error.message === '400' ? 'تحقّق من بيانات الطلب والمرفق ثم أعد المحاولة.' : 'تعذّر تحديث الطلب.';
   } finally {
     busy = false;
@@ -103,6 +118,7 @@ element('application-form').addEventListener('submit', event => {
   run('submit');
 });
 element('refresh-application').addEventListener('click', () => run());
+element('download-document').addEventListener('click', () => run('download'));
 element('changes').addEventListener('click', () => run('review', 'changes'));
 element('approve').addEventListener('click', () => run('review', 'approved'));
 run();

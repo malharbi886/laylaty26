@@ -47,6 +47,19 @@ with sync_playwright() as playwright:
 
     attach("sample.png")
     reference = page.locator("#application-id").inner_text()
+    staff = access("staff", "store-rose")
+    assert page.request.get(rose + "/document/1", headers=owner).status == 403
+    assert page.request.get(rose + "/document/1", headers=access("staff", "store-cake")).status == 403
+    document = page.request.get(rose + "/document/1", headers=staff)
+    assert document.body() == png
+    assert document.headers["content-disposition"] == 'attachment; filename="nabeeh-document.png"'
+    assert document.headers["x-content-type-options"] == "nosniff"
+    assert document.headers["cache-control"] == "no-store"
+    with page.expect_download() as attachment:
+        page.locator("#download-document").click()
+    assert attachment.value.suggested_filename == "nabeeh-document.png"
+    assert attachment.value.path().read_bytes() == png
+    expect(page.locator("#note")).to_be_enabled()
     assert page.request.post(rose + "/review", headers=owner, data={"revision": 1, "decision": "approved"}).status == 403
     page.locator("#note").fill("يرجى إرفاق نسخة أوضح.")
     page.locator("#changes").click()
@@ -55,11 +68,14 @@ with sync_playwright() as playwright:
     expect(page.locator("#submit-application")).to_be_disabled()
     attach("replacement.png")
     expect(page.locator("#application-id")).to_have_text(reference)
+    assert page.request.get(rose + "/document/1", headers=staff).status == 404
+    assert page.request.get(rose + "/document/3", headers=staff).body() == png
     assert page.request.post(rose + "/review", headers=access("staff", "store-rose"), data={
         "revision": 1, "decision": "approved",
     }).status == 409
     page.locator("#approve").click()
     expect(state).to_have_text("تم قبول الطلب")
+    assert page.request.get(rose + "/document/3", headers=staff).status == 404
     page.reload()
     expect(state).to_have_text("تم قبول الطلب")
     expect(page.locator("#current-file")).to_contain_text("replacement.png")

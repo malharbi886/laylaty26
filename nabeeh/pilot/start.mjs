@@ -37,13 +37,14 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   });
 }
 
-function send(res, status, value, type = 'application/json; charset=utf-8') {
+function send(res, status, value, type = 'application/json; charset=utf-8', headers = {}) {
   res.writeHead(status, {
     'Content-Type': type,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     'Referrer-Policy': 'no-referrer',
+    ...headers,
   });
   res.end(Buffer.isBuffer(value) ? value : JSON.stringify(value));
 }
@@ -132,8 +133,8 @@ try {
       send(res, 200, ...asset);
       return;
     }
-    const application = /^\/pilot\/applications\/(store-[a-z]+)(?:\/(replace|review))?$/.exec(req.url ?? '');
-    if (application) {
+    const application = /^\/pilot\/applications\/(store-[a-z]+)(?:\/(replace|review|document)(?:\/([1-9][0-9]{0,8}))?)?$/.exec(req.url ?? '');
+    if (application && (application[2] === 'document') === Boolean(application[3])) {
       if (req.method === 'POST' && (req.headers.origin !== 'http://' + expectedHost || req.headers['x-nabeeh-pilot'] !== '1')) {
         send(res, 403, {error: 'LOCAL_ONLY'});
         return;
