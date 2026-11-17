@@ -35,3 +35,4 @@ jobs:
           php laylaty-ai/foundation/tests/agent_policy_test.php
           php laylaty-ai/foundation/tests/action_approval_test.php
           php laylaty-ai/foundation/tests/action_dispatch_test.php
+          php laylaty-ai/foundation/tests/test_synthetic_accounts.php
