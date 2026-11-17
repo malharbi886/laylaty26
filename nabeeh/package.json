@@ -3,9 +3,15 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "Independent NABEEH AI SaaS core, first pilot connector Laylaty",
-  "engines": { "node": ">=26" },
+  "description": "Independent NABEEH AI SaaS: isolated pilot connector, testable PostgreSQL storage",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:db": "NABEEH_TEST_POSTGRES=1 node --test test/postgres-real.test.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   }
 }
