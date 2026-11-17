@@ -1,0 +1,55 @@
+# NABEEH AI — independent product foundation
+
+**Product:** نبيه | NABEEH AI — an independent, multi-tenant AI customer-service SaaS for merchants and companies. Laylaty stores are its **first pilot connector**, not its database, user system, deployment, or permanent only audience.
+
+## Non-negotiable separation
+- Nabeeh has its own deployment, authentication, database, tenant identities, secrets, subscriptions, usage ledger and audit logs.
+- Laylaty integration is a replaceable connector: **Nabeeh tenant ID != Laylaty store ID**.
+- The Laylaty connector receives only server-verified, merchant-consented, read-only information.
+- No direct SQL/database access from Nabeeh to Laylaty; no shared session cookies; no exposed merchant secrets.
+- A per-tenant authorization boundary applies to lookup, vector retrieval, messages, logs, jobs, and tool executions.
+- Protect real data under applicable Saudi PDPL and data-transfer requirements. Provider/region choices must pass legal and contractual review.
+- Never modify the existing Laylaty live app or its backups without a separate controlled integration process.
+
+## Reference architecture (target, not built yet)
+1. **Frontend:** Next.js / React / TypeScript (Arabic RTL, accessible, responsive).
+2. **API:** Node.js 26 LTS + TypeScript, stateless API, independent identity provider, narrow RBAC.
+3. **Data:** PostgreSQL with tenant-scoped relationships and Row Level Security plus application authorization.
+4. **Knowledge:** approved per-tenant sources, PostgreSQL search + pgvector; retrieve evidence before answering.
+5. **Agent engine:** provider adapter for the OpenAI Responses API; structured tool calling, deterministic permission gates, citation/evidence policy, fallback to human.
+6. **Channels:** merchant-owned website widget first; official WhatsApp Cloud API only after provider requirements and opt-in.
+7. **Async:** Redis + job queue, transactional outbox/inbox, retry and deduplication for provider events.
+8. **Observability:** traces with PII minimization, metrics, evaluation datasets and audit trails.
+9. **Deployment:** isolated staging and production, encrypted secrets, managed database, managed backups, CI/CD and security checks.
+
+Use current stable patches; do not pin unverified library versions. Distinctive models and providers are configuration, never hardcoded dependencies.
+
+## First product milestone
+- One tenant per merchant organization; link a Laylaty store only after server-verified approval and merchant consent.
+- Import approved product/service descriptions, prices and stock status in **read-only** mode, with timestamps and source evidence.
+- Customer widget: answer supported information only; refuse invented prices, inventory, refund promises, payment links, or bookings.
+- Human handoff, merchant knowledge editor, audit history, and a small acceptance/evaluation suite.
+- Pilot with fabricated data before any genuine merchants.
+
+## Phase plan (delivery gates)
+| Phase | What to build | Exit gate |
+|---|---|---|
+| 0 — Independence & contracts | Separate project root, connectors, tenant policy, tests, schema/API drafts | CI checks isolation, deny-by-default |
+| 1 — SaaS core | Real auth, database, teams, customer conversations, merchant dashboard | Login/authorization, DB-scoped tests, backup restores |
+| 2 — Evidence-based AI | Retrieval, model gateway, approved tools, human handoff | Measured accuracy, hallucination and safety evaluations |
+| 3 — Laylaty pilot | Official merchant opt-in, verified server-to-server connector, event sync | No cross-store access, no mismatched source data |
+| 4 — Messaging and operations | Website widget, WhatsApp Cloud API onboarding, billing/usage controls | Channel and operations QA; policy/legal review |
+| 5 — External growth | Salla/Zid/Shopify/WooCommerce adapters, tenant provisioning | Each adapter passes independent security and functional tests |
+
+## Source-status honesty
+`nabeeh/src/core` is a **pure-domain demonstration**; it is not live SaaS, a login server, a provider API integration or a released AI employee. Existing `laylaty-ai/saas` experiments are legacy prototypes; keep them untouched until a documented migration. This new directory is **logically isolated within the existing private repository** as a transition step. **A separate private repository, hosting, database, CI secrets and billing account** are required before production to enforce full organizational/operational independence.
+
+## Security invariants for phase 0
+- No untrusted browser booleans can establish a connection or consent.
+- A trusted server-side approval proof and authenticated tenant permission are required.
+- Never return or use cross-tenant connection data.
+- Revoked connections cannot be queried.
+- No write/checkout/refund permissions in MVP.
+- External Laylaty store IDs remain reserved after revocation; no silent tenant takeover.
+
+Documented 2026-11-17; architecture and versions must be validated during implementation.
