@@ -1,55 +1,179 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>طلب انضمام تاجر | ليلتي — نموذج توضيحي</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طلب الانضمام كتاجر | ليلتي</title>
 <style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#28232a;background:#faf8f8}
-*{box-sizing:border-box}body{margin:0;padding:26px 15px}
-main{max-width:760px;margin:auto;background:white;border:1px solid #eee6e9;border-radius:18px;padding:28px;box-shadow:0 6px 35px #681b3b0b}
-h1{margin:0 0 8px;color:#681b3b;font-size:1.7rem}p{line-height:1.8;color:#665e66}
-label.card{display:flex;gap:13px;align-items:center;padding:15px;border:1px solid #eadce2;border-radius:12px;margin:10px 0;cursor:pointer}
-label.card:has(input:checked){border-color:#681b3b;background:#fbf5f8}
-input[type=checkbox]{width:22px;height:22px;accent-color:#681b3b;flex-shrink:0}
-input[type=text]{width:100%;padding:13px;border:1px solid #dcd5d8;border-radius:8px;font:inherit}
-button{border:0;border-radius:9px;background:#681b3b;color:white;padding:14px 24px;font:inherit;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-small{color:#736873}strong{display:block;margin-bottom:5px}
-.notice{padding:12px 16px;background:#fff8ed;border-right:4px solid #b58a4c;border-radius:8px;margin-top:18px}
-#result{margin-top:14px;white-space:pre-wrap;color:#681b3b}
+:root{--wine:#681B3B;--gold:#B58A4C;--white:#FFFFFF;--ink:#30252b;--muted:#786c72;--border:#ecdee5;--paper:#f9f6f7;font-family:Tahoma,Arial,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 100% 0%,#f2e5ea 0,transparent 38%),linear-gradient(180deg,#fff 0%,#faf7f8 100%)}
+button,input,select{font:inherit}button{cursor:pointer}
+header{max-width:1280px;margin:auto;padding:24px 20px 8px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{color:var(--wine);font-weight:900;font-size:30px;line-height:1.1}.brand small{display:block;letter-spacing:.22em;font-size:10px;text-align:center;color:var(--gold);padding-top:4px}
+.brand-note{color:var(--gold);font-size:13px;font-weight:700}
+main{max-width:1280px;margin:0 auto;padding:15px 20px 48px}
+.steps{display:flex;gap:9px;justify-content:center;margin:4px auto 26px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:22px;color:var(--muted);font-size:13px}
+.step b{display:grid;place-items:center;width:30px;height:30px;border:1px solid #d6bca8;border-radius:50%;color:var(--wine);background:#fff}
+.step.current{background:#f7edf1;color:var(--wine);font-weight:bold}.step.current b{color:#fff;background:var(--wine);border-color:var(--wine)}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start}
+.panel,.aside{background:#fff;border:1px solid var(--border);border-radius:24px;box-shadow:0 14px 48px #681b3b0b}
+.panel{padding:26px}.aside{padding:26px 20px;background:linear-gradient(155deg,#681b3b 5%,#4c1229 100%);color:white}
+.aside h2{color:#f2dcb8;font-size:21px;margin:0 0 22px}.aside div{padding:14px 0;border-top:1px solid #ffffff34;font-size:14px;line-height:1.8}
+h1{font-size:27px;text-align:center;color:var(--wine);margin:0 0 11px}p.lead{text-align:center;margin:0 0 24px;color:var(--muted);line-height:1.9}
+.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.service{grid-column:span 2;display:flex;align-items:center;gap:16px;min-height:164px;border:1px solid #e7dce1;border-radius:18px;padding:17px;cursor:pointer;background:#fff;transition:box-shadow .2s,border-color .2s,background .2s}
+.service:nth-child(4),.service:nth-child(5){grid-column:span 3}
+.service:hover{border-color:#d1aab9;box-shadow:0 7px 18px #681b3b0c}
+.service:has(input:checked){border:2px solid var(--wine);background:#fff6f9;box-shadow:0 8px 18px #681b3b12;padding:16px}
+.service input{width:22px;height:22px;accent-color:var(--wine);flex-shrink:0;cursor:pointer}
+.service-art{height:90px;width:95px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(140deg,#faeaf0,#f5f0e7);flex-shrink:0}
+.service-art svg{width:72px;height:72px;stroke:var(--wine);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.service-art svg .accent{fill:var(--gold);stroke:var(--gold)}.service strong{display:block;color:var(--wine);font-size:16px;line-height:1.6}.service small{display:block;font-size:12px;color:var(--muted);line-height:1.85;margin-top:6px}
+.summary{margin-top:20px;border:1px solid #ebd5df;background:#fbf5f8;border-radius:14px;padding:13px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.summary b{color:var(--wine);font-size:14px}.chip{background:#fff;border:1px solid #e7c3d1;border-radius:25px;color:var(--wine);padding:7px 12px;font-size:12px}
+.notice{background:#fcf7ee;border:1px solid #efd9b8;border-radius:12px;padding:13px 17px;color:#594631;font-size:13px;margin-top:18px;line-height:1.9}
+.actions{display:flex;justify-content:space-between;gap:12px;margin-top:24px;flex-wrap:wrap}
+button.primary{background:var(--wine);color:#fff;border:1px solid var(--wine);border-radius:11px;padding:13px 28px;font-weight:700}
+button.secondary{background:#fff;color:var(--wine);border:1px solid var(--wine);border-radius:11px;padding:13px 23px}
+button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:block;font-size:14px;font-weight:700;color:var(--wine)}
+.field input,.field select{display:block;margin-top:8px;width:100%;min-height:47px;padding:12px;border:1px solid #d8c9ce;border-radius:9px;background:#fff;color:var(--ink)}
+.field input:focus,.field select:focus{outline:2px solid #b58a4c;outline-offset:1px}
+.upload{padding:24px;border:2px dashed #dfc6d0;border-radius:14px;margin:12px 0;background:#fffcfd}
+.upload label{font-weight:bold;display:block;color:var(--wine);margin-bottom:8px}
+.upload input{max-width:100%}.upload p{font-size:12px;color:var(--muted)}
+.review{padding:16px;background:#fbf8fa;border:1px solid var(--border);border-radius:14px;line-height:2}
+.review strong{color:var(--wine)}.status{font-weight:700;color:var(--wine);padding:9px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:1050px){.shell{grid-template-columns:1fr}.aside{display:none}.service{grid-column:span 3}.service:nth-child(4),.service:nth-child(5){grid-column:span 3}}
+@media(max-width:700px){main{padding:12px 12px 30px}.panel{padding:18px}.cards{grid-template-columns:1fr}.service,.service:nth-child(4),.service:nth-child(5){grid-column:auto;min-height:125px}.service-art{width:76px;height:76px}.service-art svg{width:57px;height:57px}.form-grid{grid-template-columns:1fr}.step{font-size:11px;padding:4px}.step b{width:26px;height:26px}h1{font-size:22px}.brand{font-size:25px}}
 </style>
 </head>
 <body>
+<header>
+  <div class="brand" aria-label="ليلتي، MY NIGHT">ليلتي<small>MY NIGHT</small></div>
+  <span class="brand-note">حلول متكاملة لأعمال المناسبات</span>
+</header>
 <main>
-<h1>انضم إلى خدمات ليلتي</h1>
-<p>اختر الخدمات التي ترغب في استخدامها. يمكنك التأشير على خدمة واحدة أو عدة خدمات. اختيار الخدمة لا يعني تفعيلها تلقائيًا؛ تخضع جميع الطلبات لموافقة إدارة منصة ليلتي.</p>
-<form id="join">
-<label for="business"><strong>اسم المتجر أو المنشأة</strong></label>
-<input id="business" type="text" required maxlength="200" placeholder="اسم المتجر">
-<fieldset style="border:0;padding:16px 0 0;margin:0">
-<legend><strong>اختر الخدمات المطلوبة</strong></legend>
-<label class="card"><input type="checkbox" name="services" value="LAYLATY_MARKETPLACE"><span><strong>متجر على منصة ليلتي</strong><small>عرض منتجاتك وخدماتك داخل المنصة</small></span></label>
-<label class="card"><input type="checkbox" name="services" value="LAYLATY_POS"><span><strong>نظام كاشير</strong><small>إدارة المبيعات ونقاط البيع</small></span></label>
-<label class="card"><input type="checkbox" name="services" value="LAYLATY_ACCOUNTING"><span><strong>برنامج ليلتي المحاسبي</strong><small>الحسابات والتقارير المالية</small></span></label>
-<label class="card"><input type="checkbox" name="services" value="LAYLATY_HALLS"><span><strong>برنامج ليلتي لإدارة القاعات</strong><small>إدارة الحجوزات والعمليات الخاصة بالقاعات</small></span></label>
-<label class="card"><input type="checkbox" name="services" value="LAYLATY_AI"><span><strong>موظف ليلتي الذكي</strong><small>الرد على استفسارات العملاء وإدارة المحادثات</small></span></label>
-</fieldset>
-<button type="submit">إرسال طلب الانضمام للمراجعة</button>
-<div id="result" role="status" aria-live="polite"></div>
+<nav class="steps" aria-label="مراحل التسجيل">
+  <div class="step current" data-progress="0"><b>1</b>اختيار الخدمات</div>
+  <div class="step" data-progress="1"><b>2</b>بيانات المنشأة</div>
+  <div class="step" data-progress="2"><b>3</b>رفع المستندات</div>
+  <div class="step" data-progress="3"><b>4</b>مراجعة وإرسال</div>
+</nav>
+<div class="shell">
+<div class="panel">
+<form id="application" novalidate>
+<section data-page="0">
+  <h1>طلب الانضمام كتاجر</h1>
+  <p class="lead">اختر خدمة واحدة أو أكثر من خدمات ليلتي، ثم أكمل بيانات منشأتك لتقديم طلب الانضمام.</p>
+  <fieldset class="cards" aria-label="الخدمات المطلوبة">
+    <label class="service"><input type="checkbox" name="services" value="LAYLATY_MARKETPLACE"><span class="service-art"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M15 32h50v33H15zM12 32l7-18h42l7 18M25 65V45h13v20M45 45h12v9H45z"/><path class="accent" d="M16 33h48l-4-8H20z"/></svg></span><span><strong>متجر على منصة ليلتي</strong><small>اعرض منتجاتك وخدماتك داخل المنصة، وتواصل مع العملاء.</small></span></label>
+    <label class="service"><input type="checkbox" name="services" value="LAYLATY_POS"><span class="service-art"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="21" y="10" width="42" height="42" rx="5"/><path d="M27 17h30v17H27zM29 41h7m8 0h11M31 53v12h22V53"/><path class="accent" d="M28 57h24v6H28z"/></svg></span><span><strong>نظام كاشير</strong><small>إدارة المبيعات ونقاط البيع والفواتير داخل المتجر.</small></span></label>
+    <label class="service"><input type="checkbox" name="services" value="LAYLATY_ACCOUNTING"><span class="service-art"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="13" y="11" width="54" height="57" rx="5"/><path d="M20 20h39M20 28h39M22 58h8V43h-8zM36 58h8V37h-8zM50 58h8V32h-8z"/><path class="accent" d="M22 44h8v14h-8z"/></svg></span><span><strong>برنامج ليلتي المحاسبي</strong><small>إدارة الحسابات والقيود والتقارير المالية للمنشأة.</small></span></label>
+    <label class="service"><input type="checkbox" name="services" value="LAYLATY_HALLS"><span class="service-art"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M12 66V35a28 28 0 0 1 56 0v31M23 66V35a17 17 0 0 1 34 0v31M10 66h60M27 46h26"/><path class="accent" d="M35 52h10v14H35z"/></svg></span><span><strong>برنامج ليلتي لإدارة القاعات</strong><small>إدارة الحجوزات والجداول والعمليات الخاصة بالقاعات.</small></span></label>
+    <label class="service"><input type="checkbox" name="services" value="LAYLATY_AI"><span class="service-art"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="15" y="23" width="50" height="40" rx="12"/><path d="M40 12v11M30 45h3m14 0h3M32 53q8 8 16 0M22 30l-7-8M58 30l7-8"/><circle class="accent" cx="40" cy="12" r="4"/></svg></span><span><strong>موظف ليلتي الذكي</strong><small>الرد على استفسارات العملاء وإدارة المحادثات وتحويل الحالات للموظفين.</small></span></label>
+  </fieldset>
+  <div class="summary"><b>الخدمات المختارة (<span id="count">0</span>)</b><span id="chips">لم تُحدَّد أي خدمة بعد.</span></div>
+</section>
+<section data-page="1" hidden>
+  <h1>بيانات المنشأة</h1>
+  <p class="lead">أدخل البيانات الأساسية للمنشأة التي ترغب في تسجيلها.</p>
+  <div class="form-grid">
+    <label class="field">اسم المنشأة <input name="business" maxlength="200" required autocomplete="organization" placeholder="اسم المتجر أو المنشأة"></label>
+    <label class="field">اسم مقدم الطلب <input name="contact" maxlength="120" required autocomplete="name" placeholder="الاسم الكامل"></label>
+    <label class="field">البريد الإلكتروني <input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
+    <label class="field">رقم الجوال <input name="phone" type="tel" required pattern="^(\\+9665|05)[0-9]{8}$" placeholder="05xxxxxxxx" inputmode="tel"></label>
+    <label class="field">نوع النشاط <select name="activity" required><option value="">اختر النشاط</option><option value="hall">قاعات ومناسبات</option><option value="products">منتجات المناسبات</option><option value="services">خدمات المناسبات</option><option value="other">نشاط آخر</option></select></label>
+    <label class="field">المدينة <input name="city" maxlength="80" required placeholder="مدينة المنشأة"></label>
+  </div>
+</section>
+<section data-page="2" hidden>
+  <h1>رفع المستندات</h1>
+  <p class="lead">أرفق المستندات المطلوبة للتحقق من نشاط المنشأة قبل الموافقة.</p>
+  <div class="upload"><label for="registration">السجل التجاري أو وثيقة العمل الحر</label><input id="registration" name="registration" type="file" accept=".pdf,.png,.jpg,.jpeg" required><p>PDF أو صورة، بحد أقصى 5 ميغابايت. يبقى الملف على جهازك في هذه النسخة التجريبية.</p></div>
+  <div class="upload"><label for="identity">هوية المالك أو الممثل المفوّض</label><input id="identity" name="identity" type="file" accept=".pdf,.png,.jpg,.jpeg" required><p>PDF أو صورة، بحد أقصى 5 ميغابايت. لا يُرفَع أي ملف إلى خادم.</p></div>
+</section>
+<section data-page="3" hidden>
+  <h1>مراجعة طلب الانضمام</h1>
+  <p class="lead">تحقق من معلوماتك والخدمات المطلوبة قبل الإرسال.</p>
+  <div class="review" id="review"></div>
+  <div class="notice">بعد تقديم الطلب فعليًا، ستراجعه إدارة منصة ليلتي. اختيار الخدمة لا يعني تفعيلها، ولن تُفعّل الخدمات قبل الموافقة واستكمال متطلبات كل خدمة.</div>
+</section>
+<div id="errors" class="status" role="alert" aria-live="polite"></div>
+<div class="actions"><button class="secondary" type="button" id="back" hidden>السابق</button><button class="primary" type="button" id="next">متابعة إلى بيانات المنشأة</button></div>
 </form>
-<div class="notice"><strong>نسخة توضيحية فقط</strong>هذه الصفحة تعرض تجربة اختيار الخدمات. لا تحفظ الطلبات ولا ترسلها إلى إدارة ليلتي، ولا تتصل بقاعدة بيانات أو خدمات فعلية.</div>
+<div class="notice"><b>نسخة تفاعلية للمعاينة فقط:</b> لا يتصل هذا النموذج بقاعدة بيانات ليلتي، ولا يرفع المستندات، ولا ينشئ طلبًا حقيقيًا. زر الإرسال الأخير يعرض تأكيد معاينة فقط.</div>
+</div>
+<aside class="aside" aria-label="مزايا ليلتي"><h2>لماذا ليلتي؟</h2><div>✦ منصة متخصصة في قطاع المناسبات</div><div>✦ حلول متكاملة لتشغيل أعمالك</div><div>✦ الوصول إلى العملاء المهتمين</div><div>✦ تنظيم عمليات المتجر والإدارة</div><div>✦ إمكانية اختيار أكثر من خدمة</div></aside>
+</div>
+<footer>ليلتي | MY NIGHT — نموذج توضيحي، لا يمثل تفعيلًا أو موافقة رسمية.</footer>
 </main>
 <script>
-const form=document.getElementById('join');
-const result=document.getElementById('result');
-form.addEventListener('submit',event=>{
- event.preventDefault();
- const chosen=[...form.querySelectorAll('input[name="services"]:checked')];
- if(chosen.length===0){result.textContent='يجب التأشير على خدمة واحدة على الأقل.';return;}
- const names=chosen.map(el=>el.closest('label').querySelector('strong').textContent);
- result.textContent='معاينة طلبك فقط (لم يُرسل):\nاسم المنشأة: '+document.getElementById('business').value+'\nالخدمات المختارة:\n• '+names.join('\n• ')+'\nالحالة المتوقعة بعد الإرسال الفعلي: قيد مراجعة إدارة ليلتي.';
+(()=>{
+'use strict';
+const form=document.getElementById('application'), pages=[...document.querySelectorAll('[data-page]')], progress=[...document.querySelectorAll('[data-progress]')];
+const next=document.getElementById('next'),back=document.getElementById('back'),errors=document.getElementById('errors');
+const labels={LAYLATY_MARKETPLACE:'متجر على منصة ليلتي',LAYLATY_POS:'نظام كاشير',LAYLATY_ACCOUNTING:'برنامج ليلتي المحاسبي',LAYLATY_HALLS:'برنامج ليلتي لإدارة القاعات',LAYLATY_AI:'موظف ليلتي الذكي'};
+let page=0;
+const selected=()=>[...form.querySelectorAll('input[name="services"]:checked')].map(i=>i.value);
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function summary(){
+  const chosen=selected();document.getElementById('count').textContent=chosen.length;
+  const chips=document.getElementById('chips');chips.replaceChildren();
+  if(!chosen.length){chips.textContent='لم تُحدَّد أي خدمة بعد.';return;}
+  chosen.forEach(code=>{const span=document.createElement('span');span.className='chip';span.textContent=labels[code];chips.append(span);});
+}
+function show(n){
+  page=n;pages.forEach((s,i)=>s.hidden=i!==n);
+  progress.forEach((s,i)=>s.classList.toggle('current',i===n));
+  back.hidden=n===0;next.textContent=['متابعة إلى بيانات المنشأة','متابعة إلى المستندات','مراجعة الطلب','معاينة إرسال الطلب'][n];
+  errors.textContent='';window.scrollTo({top:0,behavior:'smooth'});
+}
+function validDetails(){
+  for(const input of form.querySelectorAll('[data-page="1"] input,[data-page="1"] select')){
+    if(!input.checkValidity()){errors.textContent='تحقق من بيانات المنشأة، بما في ذلك الجوال والبريد الإلكتروني.';input.focus();return false;}
+  }
+  return true;
+}
+function validDocuments(){
+  for(const input of form.querySelectorAll('[data-page="2"] input[type=file]')){
+    const file=input.files?.[0];
+    if(!file){errors.textContent='أرفق المستندين المطلوبين للمتابعة.';return false;}
+    if(file.size>5*1024*1024 || !/\.(pdf|png|jpe?g)$/i.test(file.name)){
+      errors.textContent='صيغة الملف غير مقبولة أو حجمه يتجاوز 5 ميغابايت.';return false;
+    }
+  }
+  return true;
+}
+function review(){
+  const data=new FormData(form),chosen=selected();
+  const details=['business','contact','email','phone','activity','city'].map(k=>[k,data.get(k)]);
+  const names={business:'المنشأة',contact:'مقدم الطلب',email:'البريد الإلكتروني',phone:'الجوال',activity:'النشاط',city:'المدينة'};
+  const activityNames={hall:'قاعات ومناسبات',products:'منتجات المناسبات',services:'خدمات المناسبات',other:'نشاط آخر'};
+  const element=document.getElementById('review');
+  element.innerHTML='<strong>الخدمات المطلوبة:</strong> '+chosen.map(c=>safe(labels[c])).join('، ')+'<hr>'+
+    details.map(([k,v])=>'<div><strong>'+names[k]+':</strong> '+safe(k==='activity'?activityNames[v]||'':v)+'</div>').join('')+
+    '<hr><strong>المستندات المحددة:</strong> '+['registration','identity'].map(k=>safe(form.elements[k].files[0]?.name||'غير محدد')).join('، ')+
+    '<div><strong>الحالة:</strong> معاينة قبل التقديم — لم يُرسَل الطلب</div>';
+}
+next.addEventListener('click',()=>{
+  errors.textContent='';
+  if(page===0 && selected().length===0){errors.textContent='اختر خدمة واحدة على الأقل.';return;}
+  if(page===1 && !validDetails())return;
+  if(page===2 && !validDocuments())return;
+  if(page===3){errors.textContent='اكتملت معاينة النموذج بنجاح. لم يُرسَل أي طلب إلى إدارة ليلتي.';return;}
+  if(page===2)review();
+  show(page+1);
 });
+back.addEventListener('click',()=>{if(page>0)show(page-1);});
+form.addEventListener('submit',e=>e.preventDefault());
+form.querySelectorAll('input[name="services"]').forEach(i=>i.addEventListener('change',summary));
+summary();show(0);
+})();
 </script>
 </body>
 </html>
