@@ -116,6 +116,14 @@ export class ConnectorRegistry {
       .map(clone);
   }
 
+  /** A one-click action must require management rights even on repeated clicks. */
+  async listForManagement(input: { tenantId: string; actorId: string }): Promise<ConnectionRecord[]> {
+    await this.membership.authorize(input.tenantId, input.actorId, "integration.manage");
+    return [...this.connections.values()]
+      .filter((record) => record.tenantId === input.tenantId)
+      .map(clone);
+  }
+
   async revoke(input: {
     tenantId: string;
     actorId: string;
