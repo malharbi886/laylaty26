@@ -127,6 +127,19 @@ final class DemoPersistentMerchantApplications
         });
     }
 
+    /** Merchant sees only their own synthetic applications. */
+    public function listForMerchant(string $merchantId): array
+    {
+        self::id($merchantId);
+        return $this->transaction(static function (array &$db) use ($merchantId): array {
+            $out=[];
+            foreach ($db['applications'] as $entry) {
+                if ($entry['merchant_id'] === $merchantId) $out[]=self::merchantView($entry);
+            }
+            return [$out,false];
+        });
+    }
+
     public function listForAdmin(string $adminId, ?string $status = null): array
     {
         $this->admin($adminId);
