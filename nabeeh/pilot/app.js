@@ -35,6 +35,7 @@ function render() {
   store.disabled = busy;
   consent.disabled = busy;
   byId('ask').disabled = busy || connection?.state !== 'CONNECTED';
+  byId('sync-product').disabled = byId('ask').disabled;
   sku.disabled = busy;
   question.disabled = busy || connection?.state !== 'CONNECTED';
   byId('send-question').disabled = question.disabled;
@@ -62,6 +63,7 @@ async function update(action) {
   const id = store.value;
   const path = '/v1/laylaty/connections';
   byId('feedback').textContent = '';
+  byId('sync-status').textContent = '';
   answer.textContent = '';
   answerSource.hidden = true;
   render();
@@ -201,4 +203,24 @@ byId('conversation-form').addEventListener('submit', event => {
   runConversation(false);
 });
 byId('load-inbox').addEventListener('click', () => runConversation(true));
+byId('sync-product').addEventListener('click', async () => {
+  if (busy || connection?.state !== 'CONNECTED') return;
+  const id = store.value;
+  const status = byId('sync-status');
+  busy = true;
+  status.textContent = 'جارٍ جلب تحديث الكتالوج…';
+  render();
+  try {
+    const {token} = await request('/pilot/session/' + id, 'POST');
+    const result = await request(connectionPath(id) + '/products/featured-01/sync', 'POST', token);
+    status.textContent = result.updated ? 'حُفظ تحديث المنتج التجريبي.' : 'لا يوجد إصدار أحدث.';
+    answer.textContent = '';
+    answerSource.hidden = true;
+  } catch {
+    status.textContent = 'تعذّرت المزامنة. حدّث حالة الربط وأعد المحاولة.';
+  } finally {
+    busy = false;
+    render();
+  }
+});
 update('status');

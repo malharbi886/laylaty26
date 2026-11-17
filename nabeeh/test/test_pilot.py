@@ -48,6 +48,13 @@ with sync_playwright() as playwright:
         return page.locator("#conversation li").first
 
     expect(chat("كم سعر باقة الورد؟")).to_contain_text("159.50")
+    page.locator("#sync-product").click()
+    expect(page.locator("#sync-status")).to_have_text("حُفظ تحديث المنتج التجريبي.")
+    expect(chat("كم سعر باقة الورد؟")).to_contain_text("179.50")
+    expect(page.locator("#conversation li").first).to_contain_text("الكمية المسجلة في آخر تحديث: 2")
+    expect(page.locator("#conversation li").first).to_contain_text("الإصدار 2")
+    page.locator("#sync-product").click()
+    expect(page.locator("#sync-status")).to_have_text("لا يوجد إصدار أحدث.")
     expect(chat("هل عندكم باقة؟")).to_contain_text("أي منتج تقصد؟")
     follow_up = chat("أحتاج مساعدة في الإرجاع")
     expect(follow_up).to_contain_text("رقم المتابعة")
@@ -90,6 +97,7 @@ with sync_playwright() as playwright:
     assert revoked.value.status == 200
     expect(state).to_contain_text("أُلغي الربط")
     expect(page.locator("#ask")).to_be_disabled()
+    expect(page.locator("#sync-product")).to_be_disabled()
     page.reload()
     expect(state).to_contain_text("أُلغي الربط")
     store.select_option("store-cake")

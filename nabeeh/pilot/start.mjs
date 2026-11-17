@@ -94,7 +94,22 @@ try {
   const verifier = new LaylatyInstallProofVerifier(
     proofKeys.publicKey.export({ format: 'pem', type: 'spki' }), new DemoMemoryNonceStore(),
   );
-  const api = createNabeehPersistentHandler({ identity, connections: new NabeehPgConnections(new NabeehTenantDb(app), verifier) });
+  const productSource = {
+    async fetchApprovedProduct(connection, sku) {
+      const store = stores.get(connection.externalStoreId);
+      if (!store || store.tenantId !== connection.tenantId || sku !== 'featured-01') return null;
+      const rose = connection.externalStoreId === 'store-rose';
+      return {
+        externalStoreId: connection.externalStoreId, sku, currency: 'SAR', sourceVersion: 2,
+        name: rose ? 'باقة ورد' : 'كيكة الفانيلا',
+        priceHalalas: rose ? 17950 : 10900, stock: rose ? 2 : 5, updatedAtMs: Date.now(),
+      };
+    },
+  };
+  const api = createNabeehPersistentHandler({
+    identity, productSource,
+    connections: new NabeehPgConnections(new NabeehTenantDb(app), verifier),
+  });
   const assets = new Map([
     ['/', [html, 'text/html; charset=utf-8']],
     ['/app.js', [script, 'text/javascript; charset=utf-8']],

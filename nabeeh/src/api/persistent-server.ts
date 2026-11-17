@@ -1,3 +1,4 @@
+import type { ApprovedProductSource } from "../core/product-knowledge.ts";
 /**
  * NABEEH independent data-backed HTTP interface.
  * No public listener, login issuer, credentials, or production deployment is
@@ -9,12 +10,13 @@ import type { SessionIdentity } from "./server.ts";
 import { ConnectorDenied } from "../core/connectors.ts";
 import { ProofRejected } from "../core/installation-proof.ts";
 import { NabeehAuthenticationRejected } from "./jwt-identity.ts";
-import { ReauthorizationRequired } from "../storage/postgres-connections.ts";
+import { CatalogSyncUnavailable, ReauthorizationRequired } from "../storage/postgres-connections.ts";
 import type { NabeehPgConnections } from "../storage/postgres-connections.ts";
 
 export type PersistentApiDeps=Readonly<{
   identity:SessionIdentity;
   connections:NabeehPgConnections;
+  productSource?: ApprovedProductSource;
 }>;
 
 function response(res:ServerResponse,status:number,body:unknown):void {
@@ -61,11 +63,14 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       const product = req.method === "GET"
         ? /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/products\/([a-zA-Z0-9_-]{1,80})$/.exec(url.pathname)
         : null;
+      const sync = req.method === "POST" && deps.productSource
+        ? /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/products\/([a-zA-Z0-9_-]{1,80})\/sync$/.exec(url.pathname)
+        : null;
       const conversation = /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/(conversation|inbox)$/.exec(url.pathname);
       const isConversation = req.method === "GET" || (req.method === "POST" && conversation?.[2] === "conversation")
         ? conversation : null;
       const isInstall=url.pathname==="/v1/laylaty/connections" && req.method==="POST";
-      if(!isConversation && !product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
+      if(!sync && !isConversation && !product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
         response(res,404,{error:"NOT_FOUND"});return;
       }
       // JWT identity is provided by NABEEH (separate from Laylaty).
@@ -84,6 +89,11 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
           if (typeof requestId !== "string" || typeof question !== "string") throw new InputRejected();
           response(res, 200, await deps.connections.ask(context, requestId, question));
         }
+        return;
+      }
+      if (sync && deps.productSource) {
+        const [, externalStoreId, sku] = sync;
+        response(res, 200, await deps.connections.syncProduct({...principal, externalStoreId}, sku, deps.productSource));
         return;
       }
       if (product) {
@@ -120,6 +130,7 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
     }catch(err){
       if(err instanceof InputRejected)response(res,400,{error:"INVALID_REQUEST"});
       else if(err instanceof NabeehAuthenticationRejected)response(res,401,{error:"UNAUTHENTICATED"});
+      else if(err instanceof CatalogSyncUnavailable)response(res,502,{error:"CATALOG_SOURCE_UNAVAILABLE"});
       else if(err instanceof ReauthorizationRequired)response(res,409,{error:"REAUTHORIZATION_REQUIRED"});
       else if(err instanceof ProofRejected || err instanceof ConnectorDenied)
         response(res,403,{error:"NOT_AUTHORIZED"});

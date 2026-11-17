@@ -12,7 +12,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { NabeehJwtIdentity } from "../src/api/jwt-identity.ts";
 import { createNabeehPersistentApi } from "../src/api/persistent-server.ts";
 import { NabeehTenantDb } from "../src/storage/postgres-tenant.ts";
-import { NabeehPgConnections } from "../src/storage/postgres-connections.ts";
+import { CatalogSyncUnavailable, NabeehPgConnections } from "../src/storage/postgres-connections.ts";
 import { PgSingleUseNonceStore } from "../src/storage/postgres-nonces.ts";
 import {
   LaylatyInstallProofVerifier,
@@ -139,6 +139,44 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       await assert.rejects(repo.ask({...ctx,actorId:"owner-rose"},requestId,question),ConnectorDenied);
       await assert.rejects(repo.conversation({...rose,actorId:"viewer-rose"},true),ConnectorDenied);
     });
+    await t.test("catalog sync enforces store binding, versions and revocation",async()=>{
+      const ctx={...rose,externalStoreId:"store-sync"};
+      await repo.install(ctx,proof(ctx));
+      let calls=0;
+      let snapshot={
+        externalStoreId:ctx.externalStoreId,sku:"sync-01",name:"باقة اختبار",currency:"SAR",
+        priceHalalas:10900,stock:3,sourceVersion:2,updatedAtMs:Date.now(),
+      };
+      const source={async fetchApprovedProduct(connection){
+        calls++;
+        assert.equal(connection.tenantId,ROSE);
+        return snapshot;
+      }};
+      await assert.rejects(repo.syncProduct({...ctx,actorId:"viewer-rose"},"sync-01",source),ConnectorDenied);
+      await assert.rejects(repo.syncProduct({...ctx,tenantId:CAKE,actorId:"owner-cake"},"sync-01",source),ConnectorDenied);
+      assert.equal(calls,0);
+      const outcomes=await Promise.all([repo.syncProduct(ctx,"sync-01",source),repo.syncProduct(ctx,"sync-01",source)]);
+      assert.equal(outcomes.filter(result=>result.updated).length,1);
+      snapshot={...snapshot,sourceVersion:1,priceHalalas:999};
+      assert.deepEqual(await repo.syncProduct(ctx,"sync-01",source),{updated:false});
+      snapshot={...snapshot,sourceVersion:3,updatedAtMs:snapshot.updatedAtMs-1000};
+      assert.deepEqual(await repo.syncProduct(ctx,"sync-01",source),{updated:false});
+      snapshot={...snapshot,externalStoreId:"store-cake"};
+      await assert.rejects(repo.syncProduct(ctx,"sync-01",source),CatalogSyncUnavailable);
+      assert.match((await repo.answerProduct(ctx,"sync-01")).text,/109\.00/);
+
+      const started=Promise.withResolvers();
+      const paused=Promise.withResolvers();
+      const pending=repo.syncProduct(ctx,"sync-01",{fetchApprovedProduct(){
+        started.resolve();
+        return paused.promise;
+      }});
+      await started.promise;
+      await repo.disconnect(ctx);
+      paused.resolve({...snapshot,externalStoreId:ctx.externalStoreId,sourceVersion:4,updatedAtMs:Date.now()});
+      await assert.rejects(pending,ConnectorDenied);
+      await assert.rejects(repo.syncProduct(ctx,"sync-01",source),ConnectorDenied);
+    });
     await t.test("verified proof provisions a persistent store link and audit entry",async()=>{
       assert.equal(await repo.status(rose),null);
       const result=await repo.install(rose,proof(rose));
@@ -146,7 +184,7 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       assert.equal(result.external_store_id,"store-rose");
       assert.equal((await repo.status(rose)).id,result.id);
       const audit=await admin.query(
-        "SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1",[ROSE]);
+        "SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1 AND subject_id=$2",[ROSE,result.id]);
       assert.deepEqual(audit.rows.map(r=>r.action),["connector.created"]);
     });
     await t.test("failed audit append rolls back both the binding and proof consumption",async()=>{
@@ -207,11 +245,13 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       const audit=await admin.query("SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1 AND subject_id=$2 ORDER BY created_at",[ROSE,revoked.id]);
       assert.deepEqual(audit.rows.map(r=>r.action),["connector.created","connector.revoked"]);
     });
-    await t.test("read-only catalog and missing context cannot leak data",async()=>{
+    await t.test("catalog writes require tenant context and cannot change ownership",async()=>{
       const client=await app.connect();
       try {
+        const update=await client.query("UPDATE nabeeh_catalog_products SET stock=999 WHERE tenant_id=$1",[CAKE]);
+        assert.equal(update.rowCount,0);
         await assert.rejects(
-          client.query("UPDATE nabeeh_catalog_products SET stock=999 WHERE tenant_id=$1",[CAKE]),
+          client.query("UPDATE nabeeh_catalog_products SET tenant_id=$1",[CAKE]),
           /permission denied/i,
         );
         const noTenant=await client.query("SELECT count(*)::int AS n FROM nabeeh_catalog_products");

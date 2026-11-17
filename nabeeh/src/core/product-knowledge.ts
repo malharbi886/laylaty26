@@ -31,13 +31,13 @@ export type ProductAnswer = Readonly<{
 function goodId(id: string): boolean {
   return /^[a-zA-Z0-9_-]{1,80}$/.test(id);
 }
-function isValidProduct(raw: unknown, externalStoreId: string, sku: string, nowMs: number): raw is ExternalProductSnapshot {
+export function isValidProduct(raw: unknown, externalStoreId: string, sku: string, nowMs: number): raw is ExternalProductSnapshot {
   if (raw === null || typeof raw !== "object") return false;
   const p = raw as Record<string, unknown>;
   const time = p.updatedAtMs;
   return p.externalStoreId === externalStoreId
     && p.sku === sku && typeof p.sku === "string" && goodId(p.sku)
-    && typeof p.name === "string" && p.name.trim().length > 0 && p.name.length <= 200
+    && typeof p.name === "string" && p.name.trim().length > 0 && p.name.length <= 200 && !p.name.includes("\0")
     && p.currency === "SAR"
     && Number.isSafeInteger(p.priceHalalas) && (p.priceHalalas as number) >= 0
     && Number.isSafeInteger(p.stock) && (p.stock as number) >= 0

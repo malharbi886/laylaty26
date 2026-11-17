@@ -1,4 +1,5 @@
-import { answerFromSnapshot } from "../core/product-knowledge.ts";
+import type { ApprovedProductSource } from "../core/product-knowledge.ts";
+import { answerFromSnapshot, isValidProduct } from "../core/product-knowledge.ts";
 /**
  * NABEEH independent PostgreSQL connector repository.
  *
@@ -23,6 +24,7 @@ export type PersistentConnection = Readonly<{
   status:"ACTIVE"|"REVOKED";
 }>;
 export class ReauthorizationRequired extends ConnectorDenied {}
+export class CatalogSyncUnavailable extends Error {}
 
 export type PersistentContext = Readonly<{
   tenantId:string;actorId:string;externalStoreId:string;
@@ -87,6 +89,51 @@ export class NabeehPgConnections {
         [ctx.tenantId,ctx.externalStoreId],
       );
       return result.rows[0]??null;
+    });
+  }
+
+  async syncProduct(ctx: PersistentContext, sku: string, source: ApprovedProductSource) {
+    valid(ctx);
+    if (typeof sku !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(sku)) {
+      throw new ConnectorDenied("Invalid product identifier");
+    }
+    const readActive = async (tx: TenantTransaction, lock = false) => {
+      await assertMember(tx, ctx, true);
+      const {rows} = await tx.query<{id: string}>(
+        "SELECT id FROM nabeeh_connector_installations " +
+        "WHERE tenant_id=$1 AND provider='LAYLATY' AND external_store_id=$2 " +
+        "AND status='ACTIVE' AND scopes @> ARRAY['catalog.read','stock.read']::text[]" +
+        (lock ? " FOR SHARE" : ""), [ctx.tenantId, ctx.externalStoreId],
+      );
+      if (!rows[0]) throw new ConnectorDenied("Catalog synchronization unavailable");
+      return rows[0].id;
+    };
+    const id = await this.db.withinTenant(ctx.tenantId, tx => readActive(tx));
+    let snapshot: unknown;
+    try {
+      snapshot = await source.fetchApprovedProduct(Object.freeze({
+        id, tenantId: ctx.tenantId, externalStoreId: ctx.externalStoreId,
+        provider: "LAYLATY", status: "ACTIVE", scopes: ["catalog.read","stock.read"] as const,
+      }), sku);
+    } catch {
+      throw new CatalogSyncUnavailable();
+    }
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      if (id !== await readActive(tx, true)) throw new ConnectorDenied("Catalog connection changed");
+      if (!isValidProduct(snapshot, ctx.externalStoreId, sku, Date.now())) throw new CatalogSyncUnavailable();
+      const {rows} = await tx.query<{source_version: string}>(
+        "INSERT INTO nabeeh_catalog_products " +
+        "(tenant_id,connection_id,sku,name,price_halalas,currency,stock,source_version,source_observed_at) " +
+        "VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) " +
+        "ON CONFLICT (tenant_id,connection_id,sku) DO UPDATE SET " +
+        "name=EXCLUDED.name,price_halalas=EXCLUDED.price_halalas,currency=EXCLUDED.currency," +
+        "stock=EXCLUDED.stock,source_version=EXCLUDED.source_version,source_observed_at=EXCLUDED.source_observed_at,updated_at=now() " +
+        "WHERE nabeeh_catalog_products.source_version < EXCLUDED.source_version " +
+        "AND nabeeh_catalog_products.source_observed_at <= EXCLUDED.source_observed_at RETURNING source_version",
+        [ctx.tenantId, id, sku, snapshot.name, snapshot.priceHalalas, snapshot.currency,
+          snapshot.stock, snapshot.sourceVersion, new Date(snapshot.updatedAtMs)],
+      );
+      return {updated: rows.length === 1};
     });
   }
 
