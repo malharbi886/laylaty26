@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلب انضمام تاجر | ليلتي — نموذج توضيحي</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#28232a;background:#faf8f8}
+*{box-sizing:border-box}body{margin:0;padding:26px 15px}
+main{max-width:760px;margin:auto;background:white;border:1px solid #eee6e9;border-radius:18px;padding:28px;box-shadow:0 6px 35px #681b3b0b}
+h1{margin:0 0 8px;color:#681b3b;font-size:1.7rem}p{line-height:1.8;color:#665e66}
+label.card{display:flex;gap:13px;align-items:center;padding:15px;border:1px solid #eadce2;border-radius:12px;margin:10px 0;cursor:pointer}
+label.card:has(input:checked){border-color:#681b3b;background:#fbf5f8}
+input[type=checkbox]{width:22px;height:22px;accent-color:#681b3b;flex-shrink:0}
+input[type=text]{width:100%;padding:13px;border:1px solid #dcd5d8;border-radius:8px;font:inherit}
+button{border:0;border-radius:9px;background:#681b3b;color:white;padding:14px 24px;font:inherit;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+small{color:#736873}strong{display:block;margin-bottom:5px}
+.notice{padding:12px 16px;background:#fff8ed;border-right:4px solid #b58a4c;border-radius:8px;margin-top:18px}
+#result{margin-top:14px;white-space:pre-wrap;color:#681b3b}
+</style>
+</head>
+<body>
+<main>
+<h1>انضم إلى خدمات ليلتي</h1>
+<p>اختر الخدمات التي ترغب في استخدامها. يمكنك التأشير على خدمة واحدة أو عدة خدمات. اختيار الخدمة لا يعني تفعيلها تلقائيًا؛ تخضع جميع الطلبات لموافقة إدارة منصة ليلتي.</p>
+<form id="join">
+<label for="business"><strong>اسم المتجر أو المنشأة</strong></label>
+<input id="business" type="text" required maxlength="200" placeholder="اسم المتجر">
+<fieldset style="border:0;padding:16px 0 0;margin:0">
+<legend><strong>اختر الخدمات المطلوبة</strong></legend>
+<label class="card"><input type="checkbox" name="services" value="LAYLATY_MARKETPLACE"><span><strong>متجر على منصة ليلتي</strong><small>عرض منتجاتك وخدماتك داخل المنصة</small></span></label>
+<label class="card"><input type="checkbox" name="services" value="LAYLATY_POS"><span><strong>نظام كاشير</strong><small>إدارة المبيعات ونقاط البيع</small></span></label>
+<label class="card"><input type="checkbox" name="services" value="LAYLATY_ACCOUNTING"><span><strong>برنامج ليلتي المحاسبي</strong><small>الحسابات والتقارير المالية</small></span></label>
+<label class="card"><input type="checkbox" name="services" value="LAYLATY_HALLS"><span><strong>برنامج ليلتي لإدارة القاعات</strong><small>إدارة الحجوزات والعمليات الخاصة بالقاعات</small></span></label>
+<label class="card"><input type="checkbox" name="services" value="LAYLATY_AI"><span><strong>موظف ليلتي الذكي</strong><small>الرد على استفسارات العملاء وإدارة المحادثات</small></span></label>
+</fieldset>
+<button type="submit">إرسال طلب الانضمام للمراجعة</button>
+<div id="result" role="status" aria-live="polite"></div>
+</form>
+<div class="notice"><strong>نسخة توضيحية فقط</strong>هذه الصفحة تعرض تجربة اختيار الخدمات. لا تحفظ الطلبات ولا ترسلها إلى إدارة ليلتي، ولا تتصل بقاعدة بيانات أو خدمات فعلية.</div>
+</main>
+<script>
+const form=document.getElementById('join');
+const result=document.getElementById('result');
+form.addEventListener('submit',event=>{
+ event.preventDefault();
+ const chosen=[...form.querySelectorAll('input[name="services"]:checked')];
+ if(chosen.length===0){result.textContent='يجب التأشير على خدمة واحدة على الأقل.';return;}
+ const names=chosen.map(el=>el.closest('label').querySelector('strong').textContent);
+ result.textContent='معاينة طلبك فقط (لم يُرسل):\nاسم المنشأة: '+document.getElementById('business').value+'\nالخدمات المختارة:\n• '+names.join('\n• ')+'\nالحالة المتوقعة بعد الإرسال الفعلي: قيد مراجعة إدارة ليلتي.';
+});
+</script>
+</body>
+</html>
