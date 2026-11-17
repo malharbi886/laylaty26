@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "classification": "SYNTHETIC_TEST_DATA_ONLY",
+  "retention": "KEEP_UNTIL_USER_EXPLICITLY_REQUESTS_DELETION",
+  "tenants": [
+    {
+      "id": "demo-hall-a",
+      "name": "قاعة القمر التجريبية",
+      "type": "LAYLATY_HALL"
+    },
+    {
+      "id": "demo-store-b",
+      "name": "متجر زهور التجربة",
+      "type": "LAYLATY_MERCHANT"
+    },
+    {
+      "id": "demo-company-c",
+      "name": "شركة النموذج الخارجية",
+      "type": "EXTERNAL_BUSINESS"
+    }
+  ],
+  "actors": [
+    {
+      "id": "demo-owner-a",
+      "tenant_id": "demo-hall-a",
+      "role": "owner",
+      "permissions": [
+        "conversation.read",
+        "conversation.write",
+        "action.execute"
+      ]
+    },
+    {
+      "id": "demo-employee-a",
+      "tenant_id": "demo-hall-a",
+      "role": "employee",
+      "permissions": [
+        "conversation.read",
+        "conversation.write"
+      ]
+    },
+    {
+      "id": "demo-owner-b",
+      "tenant_id": "demo-store-b",
+      "role": "owner",
+      "permissions": [
+        "conversation.read",
+        "conversation.write",
+        "action.execute"
+      ]
+    },
+    {
+      "id": "demo-owner-c",
+      "tenant_id": "demo-company-c",
+      "role": "owner",
+      "permissions": [
+        "conversation.read",
+        "conversation.write",
+        "action.execute"
+      ]
+    },
+    {
+      "id": "demo-suspended-b",
+      "tenant_id": "demo-store-b",
+      "role": "employee",
+      "active": false,
+      "permissions": [
+        "conversation.read"
+      ]
+    }
+  ],
+  "customers": [
+    {
+      "id": "demo-customer-a",
+      "tenant_id": "demo-hall-a",
+      "label": "عميل افتراضي أ"
+    },
+    {
+      "id": "demo-customer-b",
+      "tenant_id": "demo-store-b",
+      "label": "عميل افتراضي ب"
+    },
+    {
+      "id": "demo-customer-c",
+      "tenant_id": "demo-company-c",
+      "label": "عميل افتراضي ج"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "demo-conversation-a",
+      "tenant_id": "demo-hall-a",
+      "customer_id": "demo-customer-a",
+      "status": "AI_HANDLING"
+    },
+    {
+      "id": "demo-conversation-b",
+      "tenant_id": "demo-store-b",
+      "customer_id": "demo-customer-b",
+      "status": "HUMAN_HANDLING"
+    },
+    {
+      "id": "demo-conversation-c",
+      "tenant_id": "demo-company-c",
+      "customer_id": "demo-customer-c",
+      "status": "NEW"
+    }
+  ]
+}
