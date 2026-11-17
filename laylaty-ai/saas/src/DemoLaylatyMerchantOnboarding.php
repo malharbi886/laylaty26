@@ -50,6 +50,21 @@ final class DemoLaylatyMerchantOnboarding
         return $this->read($requestId,$merchantId);
     }
 
+    /**
+     * Complete registration in one operation: select services BEFORE submitting
+     * the application for admin review. Demo in-memory workflow only.
+     */
+    public function submitWithServices(
+        string $requestId,
+        string $merchantId,
+        string $businessName,
+        array $codes
+    ): array {
+        self::validateServiceCodes($codes);
+        $this->submit($requestId, $merchantId, $businessName);
+        return $this->chooseServices($requestId, $merchantId, $codes);
+    }
+
     public function review(string $requestId, string $adminId, bool $approved): array
     {
         if (!in_array($adminId, $this->adminIds, true)) throw new DomainException('Administrator required');
@@ -65,14 +80,7 @@ final class DemoLaylatyMerchantOnboarding
     {
         $request =& $this->owned($requestId,$merchantId);
         if ($request['status'] !== 'PENDING') throw new DomainException('Service choices can change only while application is pending');
-        if ($codes === [] || !array_is_list($codes) || count($codes) !== count(array_unique($codes))) {
-            throw new InvalidArgumentException('Select unique services');
-        }
-        foreach ($codes as $code) {
-            if (!is_string($code) || !array_key_exists($code,self::SERVICES)) {
-                throw new InvalidArgumentException('Unknown service');
-            }
-        }
+        self::validateServiceCodes($codes);
         // Selection is NOT activation. Each service requires its own provisioning/terms.
         $request['services'] = array_fill_keys($codes, 'SELECTED');
         return $this->read($requestId,$merchantId);
@@ -162,6 +170,21 @@ final class DemoLaylatyMerchantOnboarding
             'business_name'=>$request['business_name'],'status'=>$request['status'],
             'reviewed_by'=>$request['reviewed_by'],'services'=>$request['services']
         ];
+    }
+
+    private static function validateServiceCodes(array $codes): void
+    {
+        if ($codes === [] || !array_is_list($codes)) {
+            throw new InvalidArgumentException('Select at least one service');
+        }
+        foreach ($codes as $code) {
+            if (!is_string($code) || !array_key_exists($code, self::SERVICES)) {
+                throw new InvalidArgumentException('Unknown service');
+            }
+        }
+        if (count($codes) !== count(array_unique($codes))) {
+            throw new InvalidArgumentException('Duplicate service selection');
+        }
     }
 
     private static function validId(string $id): void
