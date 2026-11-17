@@ -53,3 +53,11 @@ Use current stable patches; do not pin unverified library versions. Distinctive 
 - External Laylaty store IDs remain reserved after revocation; no silent tenant takeover.
 
 Documented 2026-11-17; architecture and versions must be validated during implementation.
+
+## Local two-store pilot
+
+From `nabeeh/`, install dependencies with Node.js 26 and run `npm run pilot` with Docker available. Open the printed `127.0.0.1` URL. Choose a fixture store, grant consent, and link it. Reload to verify persistence, switch stores to see independent connection states, or revoke the link.
+
+The pilot starts its own disposable PostgreSQL 17 container, applies the Nabeeh schema and runtime grants, and binds the UI and database to loopback. Each synthetic merchant receives a short-lived Nabeeh JWT and a separately signed synthetic installation proof. Press Ctrl+C to stop the pilot and remove its container. The offline handoff remains available separately. The pilot exercises connection management only. The external Laylaty issuer, product provider, WhatsApp and AI services require separate integration.
+
+With Playwright and Chromium installed, run `python test/test_pilot.py <printed-loopback-url>` against a fresh pilot session.

@@ -48,9 +48,9 @@ function storeId(path:string):string|null{
   const m=/^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})$/.exec(path);
   return m?.[1]??null;
 }
-export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
+export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
   if(!deps?.identity || !deps?.connections)throw new TypeError("Authentication and independent DB are required");
-  const server=createServer(async(req,res)=>{
+  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {
       const url=new URL(req.url??"/","http://nabeeh.internal");
       if(url.pathname==="/healthz" && req.method==="GET"){
@@ -102,7 +102,11 @@ export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
         response(res,403,{error:"NOT_AUTHORIZED"});
       else response(res,500,{error:"INTERNAL_ERROR"});
     }
-  });
+  };
+}
+
+export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
+  const server=createServer(createNabeehPersistentHandler(deps));
   // Hard bounds for a future trusted reverse proxy deployment.
   server.requestTimeout=15_000;
   server.headersTimeout=10_000;

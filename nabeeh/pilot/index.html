@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>نبيه | تجربة الربط المحلية</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">نبيه <span lang="en" dir="ltr">NABEEH AI</span></p>
+      <h1>ربط متجر تجريبي</h1>
+      <p>تُحفظ حالة الربط في قاعدة نبيه المؤقتة. المتاجر والهويات هنا اصطناعية.</p>
+    </header>
+    <section aria-labelledby="connection-title">
+      <h2 id="connection-title">حالة الربط</h2>
+      <label for="store">المتجر التجريبي</label>
+      <select id="store">
+        <option value="store-rose">روز المدينة</option>
+        <option value="store-cake">حلويات القمر</option>
+      </select>
+      <p id="state" role="status">جارٍ تحميل الحالة…</p>
+      <p id="reference" hidden>معرّف الربط <bdi id="connection-id"></bdi></p>
+      <label id="consent-label" hidden><input id="consent" type="checkbox"> أوافق على ربط هذا المتجر في التجربة المحلية</label>
+      <div class="actions">
+        <button id="connect" hidden disabled>ربط المتجر</button>
+        <button id="disconnect" hidden>إلغاء الربط</button>
+        <button id="refresh" class="secondary">تحديث الحالة</button>
+      </div>
+      <p id="feedback" role="alert"></p>
+    </section>
+  </main>
+</body>
+</html>
