@@ -53,10 +53,13 @@ export class ConnectorRegistry {
   private readonly connections = new Map<string, ConnectionRecord>();
   private readonly externalBinding = new Map<string, string>();
 
-  constructor(
-    private readonly membership: MembershipAuthority,
-    private readonly installation: InstallationAuthority,
-  ) {}
+  private readonly membership: MembershipAuthority;
+  private readonly installation: InstallationAuthority;
+
+  constructor(membership: MembershipAuthority, installation: InstallationAuthority) {
+    this.membership = membership;
+    this.installation = installation;
+  }
 
   async connectLaylaty(input: {
     tenantId: string;
