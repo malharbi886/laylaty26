@@ -50,3 +50,6 @@ jobs:
           php laylaty-ai/saas/tests/demo_laylaty_bridge_test.php
           php laylaty-ai/saas/tests/demo_laylaty_merchant_onboarding_test.php
           python3 laylaty-ai/saas/tests/test_merchant_signup_markup.py
+          php laylaty-ai/saas/tests/demo_admin_review_queue_test.php
+          php laylaty-ai/saas/tests/demo_complete_signup_test.php
+          python3 laylaty-ai/saas/tests/test_admin_review_markup.py
