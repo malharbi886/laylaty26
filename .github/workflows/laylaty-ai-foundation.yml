@@ -27,7 +27,7 @@ jobs:
         run: php -v
       - name: Lint independent security foundation
         run: |
-          find laylaty-ai/foundation/src laylaty-ai/foundation/tests laylaty-ai/saas/src laylaty-ai/saas/tests -type f -name '*.php' -print0 |
+          find laylaty-ai/foundation/src laylaty-ai/foundation/tests laylaty-ai/saas/src laylaty-ai/saas/tests laylaty-ai/saas/demo-server -type f -name '*.php' -print0 |
           xargs -0 -n1 php -l
       - name: Run security foundation tests
         run: |
@@ -54,3 +54,4 @@ jobs:
           php laylaty-ai/saas/tests/demo_complete_signup_test.php
           php laylaty-ai/saas/tests/demo_persistent_merchant_applications_test.php
           python3 laylaty-ai/saas/tests/test_admin_review_markup.py
+          python3 laylaty-ai/saas/tests/test_local_merchant_http.py
