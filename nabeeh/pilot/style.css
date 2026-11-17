@@ -7,8 +7,8 @@ header{padding:24px 28px;background:#681b3b;color:white;border-radius:20px}
 h1,h2{line-height:1.25}
 section{margin-top:16px;padding:24px 28px;background:white;border:1px solid #e9dee1;border-radius:20px}
 h2{margin-top:0}
-select,button{font:inherit;border:1px solid #681b3b;border-radius:9px;padding:.5rem .75rem}
-select{display:block;max-width:100%;width:20rem;margin-top:.25rem;color:inherit;background:white}
+select,input,button{font:inherit;border:1px solid #681b3b;border-radius:9px;padding:.5rem .75rem}
+select,input{display:block;max-width:100%;width:20rem;margin-top:.25rem;color:inherit;background:white}
 .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 button{background:#681b3b;color:white;cursor:pointer}
 button.secondary{background:white;color:#681b3b}

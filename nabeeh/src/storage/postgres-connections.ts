@@ -1,3 +1,4 @@
+import { answerFromSnapshot } from "../core/product-knowledge.ts";
 /**
  * NABEEH independent PostgreSQL connector repository.
  *
@@ -65,6 +66,33 @@ export class NabeehPgConnections {
         [ctx.tenantId,ctx.externalStoreId],
       );
       return result.rows[0]??null;
+    });
+  }
+
+  async answerProduct(ctx: PersistentContext, sku: string) {
+    valid(ctx);
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(sku)) throw new ConnectorDenied("Invalid product identifier");
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      await assertMember(tx, ctx, false);
+      const result = await tx.query<{
+        sku: string | null; name: string; price_halalas: string; stock: string;
+        currency: string; source_observed_at: Date; source_version: string;
+      }>(
+        "SELECT p.sku,p.name,p.price_halalas,p.stock,p.currency,p.source_observed_at,p.source_version " +
+        "FROM nabeeh_connector_installations c LEFT JOIN nabeeh_catalog_products p " +
+        "ON (p.tenant_id,p.connection_id)=(c.tenant_id,c.id) AND p.sku=$3 " +
+        "WHERE c.tenant_id=$1 AND c.provider='LAYLATY' AND c.external_store_id=$2 " +
+        "AND c.status='ACTIVE' AND c.scopes @> ARRAY['catalog.read','stock.read']::text[]",
+        [ctx.tenantId, ctx.externalStoreId, sku],
+      );
+      const row = result.rows[0];
+      if (!row) throw new ConnectorDenied("Product access unavailable");
+      const snapshot = row.sku === null ? null : {
+        externalStoreId: ctx.externalStoreId, sku: row.sku, name: row.name,
+        priceHalalas: Number(row.price_halalas), stock: Number(row.stock), currency: row.currency,
+        updatedAtMs: row.source_observed_at.getTime(), sourceVersion: Number(row.source_version),
+      };
+      return answerFromSnapshot(snapshot, ctx.externalStoreId, sku, "NABEEH_CATALOG_SNAPSHOT");
     });
   }
 

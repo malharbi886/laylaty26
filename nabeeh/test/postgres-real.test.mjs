@@ -107,6 +107,21 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       assert.equal(own.rows.length,1);
       assert.equal(String(own.rows[0].price_halalas),"9900");
     });
+    await t.test("persistent catalog requires membership, both scopes and an active connection",async()=>{
+      const ctx={tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-cake"};
+      const answer=await repo.answerProduct(ctx,"cake-01");
+      assert.equal(answer.source,"NABEEH_CATALOG_SNAPSHOT");
+      assert.match(answer.text,/99\.00/);
+      await assert.rejects(repo.answerProduct({...ctx,actorId:"owner-rose"},"cake-01"),ConnectorDenied);
+      await assert.rejects(repo.answerProduct({...rose,externalStoreId:"store-cake"},"cake-01"),ConnectorDenied);
+      assert.equal((await repo.answerProduct(ctx,"missing")).outcome,"HUMAN_HANDOFF");
+      await admin.query("UPDATE nabeeh_connector_installations SET scopes=ARRAY['catalog.read'] WHERE id=$1",[ID_CAKE]);
+      try {
+        await assert.rejects(repo.answerProduct(ctx,"cake-01"),ConnectorDenied);
+      } finally {
+        await admin.query("UPDATE nabeeh_connector_installations SET scopes=DEFAULT WHERE id=$1",[ID_CAKE]);
+      }
+    });
     await t.test("verified proof provisions a persistent store link and audit entry",async()=>{
       assert.equal(await repo.status(rose),null);
       const result=await repo.install(rose,proof(rose));
@@ -169,6 +184,7 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
     await t.test("revocation persists; replay and silent reconnection fail closed",async()=>{
       const revoked=await repo.disconnect(rose);
       assert.equal(revoked.status,"REVOKED");
+      await assert.rejects(repo.answerProduct(rose,"featured-01"),ConnectorDenied);
       assert.equal((await repo.status(rose)).status,"REVOKED");
       await assert.rejects(repo.install(rose,proof(rose)),ConnectorDenied);
       const audit=await admin.query("SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1 AND subject_id=$2 ORDER BY created_at",[ROSE,revoked.id]);

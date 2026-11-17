@@ -6,6 +6,9 @@ const consent = byId('consent');
 const connect = byId('connect');
 const disconnect = byId('disconnect');
 const refresh = byId('refresh');
+const sku = byId('sku');
+const answer = byId('answer');
+const answerSource = byId('answer-source');
 const statuses = {
   CONNECTED: 'متصل',
   NOT_CONNECTED: 'غير متصل',
@@ -28,6 +31,8 @@ function render() {
   refresh.disabled = busy;
   store.disabled = busy;
   consent.disabled = busy;
+  byId('ask').disabled = busy || connection?.state !== 'CONNECTED';
+  sku.disabled = busy;
 }
 
 async function request(path, method, token, body) {
@@ -51,6 +56,8 @@ async function update(action) {
   const id = store.value;
   const path = '/v1/laylaty/connections';
   byId('feedback').textContent = '';
+  answer.textContent = '';
+  answerSource.hidden = true;
   render();
   try {
     const { token } = await request('/pilot/session/' + id, 'POST');
@@ -85,4 +92,29 @@ connect.addEventListener('click', () => {
 });
 disconnect.addEventListener('click', () => update('disconnect'));
 refresh.addEventListener('click', () => update('status'));
+byId('product-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || connection?.state !== 'CONNECTED') return;
+  const id = store.value;
+  const productId = sku.value;
+  busy = true;
+  answer.textContent = 'جارٍ التحقق من بيانات المنتج…';
+  answerSource.hidden = true;
+  render();
+  try {
+    const { token } = await request('/pilot/session/' + id, 'POST');
+    const result = await request('/v1/laylaty/connections/' + id + '/products/' + encodeURIComponent(productId), 'GET', token);
+    answer.textContent = result.text;
+    if (result.source === 'NABEEH_CATALOG_SNAPSHOT') {
+      answerSource.textContent = 'المصدر: كتالوج نبيه التجريبي، الإصدار ' + result.sourceVersion;
+      answerSource.hidden = false;
+    }
+  } catch (error) {
+    if (error.message === '403') connection = null;
+    answer.textContent = 'تعذّر قراءة المنتج. حدّث حالة الربط قبل إعادة المحاولة.';
+  } finally {
+    busy = false;
+    render();
+  }
+});
 update('status');

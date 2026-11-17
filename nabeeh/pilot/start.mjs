@@ -82,6 +82,7 @@ try {
     await admin.query('INSERT INTO nabeeh_organizations(id,display_name) VALUES($1,$2)', [store.tenantId, store.name]);
     await admin.query("INSERT INTO nabeeh_memberships(tenant_id,user_id,role) VALUES($1,$2,'owner')", [store.tenantId, store.actorId]);
   }
+  await admin.query(await readFile(new URL('catalog.sql', import.meta.url), 'utf8'));
   await admin.end();
   admin = undefined;
 

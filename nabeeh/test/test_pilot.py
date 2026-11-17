@@ -22,6 +22,12 @@ with sync_playwright() as playwright:
     expect(state).to_have_text("غير متصل")
     expect(page.locator("#connect")).to_be_disabled()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    expect(page.locator("#ask")).to_be_disabled()
+
+    def ask(sku="featured-01"):
+        page.locator("#sku").fill(sku)
+        page.locator("#ask").click()
+        return expect(page.locator("#answer"))
 
     page.locator("#consent").check()
     with page.expect_response(lambda r: r.url.endswith("/v1/laylaty/connections") and r.request.method == "POST") as result:
@@ -29,6 +35,12 @@ with sync_playwright() as playwright:
     assert result.value.status == 201
     first = result.value.json()["connectionId"]
     expect(state).to_have_text("متصل")
+    ask().to_contain_text("159.50")
+    expect(page.locator("#answer")).to_contain_text("الكمية المسجلة في آخر تحديث: 4")
+    expect(page.locator("#answer-source")).to_contain_text("الإصدار 1")
+    ask("stale-01").to_contain_text("يُرجى مراجعة فريق المتجر")
+    expect(page.locator("#answer-source")).to_be_hidden()
+    ask("missing-01").to_contain_text("يُرجى مراجعة فريق المتجر")
     page.reload()
     expect(page.locator("#connection-id")).to_have_text(first)
 
@@ -39,12 +51,18 @@ with sync_playwright() as playwright:
     rose = local + "/v1/laylaty/connections/store-rose"
     assert page.request.get(rose, headers={"Authorization": "Bearer " + token}).json()["state"] == "NOT_CONNECTED"
     assert page.request.get(rose).status == 401
+    product_url = rose + "/products/featured-01"
+    assert page.request.get(product_url, headers={"Authorization": "Bearer " + token}).status == 403
+    assert page.request.get(product_url).status == 401
+    expect(page.locator("#answer")).to_be_empty()
 
     page.locator("#consent").check()
     page.locator("#connect").click()
     expect(state).to_have_text("متصل")
     second = page.locator("#connection-id").inner_text()
     assert second and second != first
+    ask().to_contain_text("99.00")
+    expect(page.locator("#answer")).to_contain_text("المنتج غير متوفر")
 
     store.select_option("store-rose")
     expect(page.locator("#connection-id")).to_have_text(first)
@@ -52,6 +70,7 @@ with sync_playwright() as playwright:
         page.locator("#disconnect").click()
     assert revoked.value.status == 200
     expect(state).to_contain_text("أُلغي الربط")
+    expect(page.locator("#ask")).to_be_disabled()
     page.reload()
     expect(state).to_contain_text("أُلغي الربط")
     store.select_option("store-cake")
@@ -59,4 +78,4 @@ with sync_playwright() as playwright:
     expect(page.locator("#connection-id")).to_have_text(second)
     assert not errors, errors
     browser.close()
-print("Pilot passed: consent, two isolated tenants, persisted links and revocation, and unauthenticated rejection.")
+print("Pilot passed: consent, two isolated tenants, persisted links and revocation, and product scope, stock, freshness and isolation.")

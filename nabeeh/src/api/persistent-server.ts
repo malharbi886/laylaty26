@@ -58,8 +58,11 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       }
       if(url.search || url.hash || url.pathname.includes("%"))throw new InputRejected();
       const id=storeId(url.pathname);
+      const product = req.method === "GET"
+        ? /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/products\/([a-zA-Z0-9_-]{1,80})$/.exec(url.pathname)
+        : null;
       const isInstall=url.pathname==="/v1/laylaty/connections" && req.method==="POST";
-      if(!isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
+      if(!product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
         response(res,404,{error:"NOT_FOUND"});return;
       }
       // JWT identity is provided by NABEEH (separate from Laylaty).
@@ -68,6 +71,11 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       catch{throw new NabeehAuthenticationRejected();}
       if(!principal || typeof principal.tenantId!=="string" || typeof principal.actorId!=="string")
         throw new NabeehAuthenticationRejected();
+      if (product) {
+        const [, externalStoreId, sku] = product;
+        response(res, 200, await deps.connections.answerProduct({...principal, externalStoreId}, sku));
+        return;
+      }
       if(id && req.method==="GET") {
         const existing=await deps.connections.status({...principal,externalStoreId:id});
         response(res,200,{

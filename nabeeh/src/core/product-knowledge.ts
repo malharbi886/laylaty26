@@ -24,18 +24,18 @@ export interface ApprovedProductSource {
 export type ProductAnswer = Readonly<{
   outcome: "ANSWERED" | "HUMAN_HANDOFF";
   text: string;
-  source: "LAYLATY_APPROVED_PRODUCT" | "NO_VERIFIED_SOURCE";
+  source: "LAYLATY_APPROVED_PRODUCT" | "NABEEH_CATALOG_SNAPSHOT" | "NO_VERIFIED_SOURCE";
   sourceVersion: number | null;
 }>;
 
 function goodId(id: string): boolean {
   return /^[a-zA-Z0-9_-]{1,80}$/.test(id);
 }
-function isValidProduct(raw: unknown, connection: ConnectionRecord, sku: string, nowMs: number): raw is ExternalProductSnapshot {
+function isValidProduct(raw: unknown, externalStoreId: string, sku: string, nowMs: number): raw is ExternalProductSnapshot {
   if (raw === null || typeof raw !== "object") return false;
   const p = raw as Record<string, unknown>;
   const time = p.updatedAtMs;
-  return p.externalStoreId === connection.externalStoreId
+  return p.externalStoreId === externalStoreId
     && p.sku === sku && typeof p.sku === "string" && goodId(p.sku)
     && typeof p.name === "string" && p.name.trim().length > 0 && p.name.length <= 200
     && p.currency === "SAR"
@@ -86,21 +86,29 @@ export class NabeehProductKnowledge {
       return HANDOFF;
     }
     await this.connections.requireScope({ ...input, scope: "stock.read" });
-    const nowMs = Date.now();
-    if (!isValidProduct(fetched, connection, input.sku, nowMs)) return HANDOFF;
-    const p = fetched;
-    const price = (p.priceHalalas / 100).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    const stockText = p.stock === 0
-      ? "المنتج غير متوفر وفق آخر تحديث موثّق."
-      : `الكمية المسجلة في آخر تحديث: ${p.stock}.`;
-    return Object.freeze({
-      outcome: "ANSWERED",
-      text: `${p.name}: السعر المسجل ${price} ريال سعودي. ${stockText} التوفر والسعر قابلان للتغير قبل إتمام الشراء لدى المتجر.`,
-      source: "LAYLATY_APPROVED_PRODUCT",
-      sourceVersion: p.sourceVersion,
-    });
+    return answerFromSnapshot(fetched, connection.externalStoreId, input.sku, "LAYLATY_APPROVED_PRODUCT");
   }
+}
+
+export function answerFromSnapshot(
+  snapshot: unknown, externalStoreId: string, sku: string,
+  source: "LAYLATY_APPROVED_PRODUCT" | "NABEEH_CATALOG_SNAPSHOT",
+): ProductAnswer {
+  if (!isValidProduct(snapshot, externalStoreId, sku, Date.now())) {
+    return source === "NABEEH_CATALOG_SNAPSHOT"
+      ? {...HANDOFF, text: "لا تتوفر بيانات موثّقة وحديثة لهذا المنتج. يُرجى مراجعة فريق المتجر."}
+      : HANDOFF;
+  }
+  const { name, priceHalalas, stock, sourceVersion } = snapshot;
+  const wholeRiyals = Math.floor(priceHalalas / 100).toLocaleString("en-US");
+  const halalas = String(priceHalalas % 100).padStart(2, "0");
+  const stockText = stock === 0
+    ? "المنتج غير متوفر وفق آخر تحديث موثّق."
+    : `الكمية المسجلة في آخر تحديث: ${stock}.`;
+  return Object.freeze({
+    outcome: "ANSWERED",
+    text: `${name}: السعر المسجل ${wholeRiyals}.${halalas} ريال سعودي. ${stockText} التوفر والسعر قابلان للتغير قبل إتمام الشراء لدى المتجر.`,
+    source,
+    sourceVersion,
+  });
 }

@@ -31,6 +31,17 @@
       </div>
       <p id="feedback" role="alert"></p>
     </section>
+    <section aria-labelledby="product-title">
+      <h2 id="product-title">اختبار رد السعر والمخزون</h2>
+      <form id="product-form">
+        <label for="sku">رمز المنتج</label>
+        <input id="sku" dir="ltr" value="featured-01" required maxlength="80" pattern="[a-zA-Z0-9_\-]{1,80}">
+        <p>جرّب <bdi>featured-01</bdi> للمنتج الحالي أو <bdi>stale-01</bdi> لبيانات منتهية الصلاحية.</p>
+        <button id="ask" type="submit" disabled>اسأل نبيه</button>
+      </form>
+      <p id="answer" role="status"></p>
+      <p id="answer-source" hidden></p>
+    </section>
   </main>
 </body>
 </html>
