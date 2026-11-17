@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'laylaty-ai/foundation/**'
+      - 'laylaty-ai/saas/**'
       - '.github/workflows/laylaty-ai-foundation.yml'
 
 permissions:
@@ -44,3 +45,4 @@ jobs:
           php laylaty-ai/saas/tests/demo_persistence_test.php
           php laylaty-ai/saas/tests/demo_authorized_inbox_test.php
           php laylaty-ai/saas/tests/demo_account_registry_test.php
+          php laylaty-ai/saas/tests/demo_store_connector_test.php
