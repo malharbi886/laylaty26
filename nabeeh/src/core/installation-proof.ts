@@ -83,7 +83,7 @@ export class LaylatyInstallProofVerifier {
     this.nonces = nonces;
     this.clock = clock;
   }
-  async verifyOnce(token: string, context: InstallContext): Promise<InstallClaim> {
+  verifyClaim(token: string, context: InstallContext): InstallClaim {
     if (typeof token !== "string" || token.length > 6000
         || !validId(context.tenantId) || !validId(context.actorId) || !validId(context.externalStoreId)) {
       throw new ProofRejected();
@@ -109,12 +109,18 @@ export class LaylatyInstallProofVerifier {
         || p.scopes[0] !== "catalog.read" || p.scopes[1] !== "stock.read"
         || !Number.isSafeInteger(p.iat) || !Number.isSafeInteger(p.exp)
         || (p.iat as number) > t + 15 || (p.iat as number) < t - 135
-        || (p.exp as number) <= t || (p.exp as number) - (p.iat as number) > 120
+        || (p.exp as number) <= t || (p.exp as number) <= (p.iat as number)
+        || (p.exp as number) - (p.iat as number) > 120
         || !validId(p.tenant) || !validId(p.actor) || !validId(p.store)
         || typeof p.nonce !== "string" || !/^[a-zA-Z0-9-]{16,100}$/.test(p.nonce)) {
       throw new ProofRejected();
     }
-    if (!(await this.nonces.consume("LAYLATY", p.nonce as string, p.exp as number))) throw new ProofRejected();
     return p as InstallClaim;
+  }
+
+  async verifyOnce(token: string, context: InstallContext): Promise<InstallClaim> {
+    const claim = this.verifyClaim(token, context);
+    if (!(await this.nonces.consume(claim.iss, claim.nonce, claim.exp))) throw new ProofRejected();
+    return claim;
   }
 }

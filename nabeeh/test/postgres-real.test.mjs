@@ -45,18 +45,15 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
     });
     t.after(async()=>{await app.end();await admin.end();});
 
-    const schema=await readFile(new URL("../database/0001_independent_core.sql",import.meta.url),"utf8");
-    // Only disposable Github CI PostgreSQL is migrated (not Laylaty, not staging).
-    await admin.query(schema);
-    await admin.query(`CREATE ROLE nabeeh_ci_app LOGIN PASSWORD 'temporary-ci-app-only'`);
-    await admin.query(`GRANT CONNECT ON DATABASE nabeeh_ci TO nabeeh_ci_app`);
-    await admin.query(`GRANT USAGE ON SCHEMA public TO nabeeh_ci_app`);
-    await admin.query(`GRANT SELECT ON nabeeh_organizations,nabeeh_memberships,nabeeh_catalog_products TO nabeeh_ci_app`);
-    await admin.query(`GRANT SELECT,INSERT ON nabeeh_connector_installations TO nabeeh_ci_app`);
-    await admin.query(`GRANT UPDATE(status,revoked_at,updated_at) ON nabeeh_connector_installations TO nabeeh_ci_app`);
-    await admin.query(`GRANT INSERT ON nabeeh_audit_events TO nabeeh_ci_app`);
-    await admin.query(`GRANT INSERT ON nabeeh_installation_nonces TO nabeeh_ci_app`);
-    await admin.query(`GRANT SELECT(nonce_digest) ON nabeeh_installation_nonces TO nabeeh_ci_app`);
+    // All roles and migrations below belong only to the disposable database.
+    for (const file of ["0001_independent_core.sql", "0002_installation_receipts.sql"]) {
+      await admin.query(await readFile(new URL("../database/"+file,import.meta.url),"utf8"));
+    }
+    await admin.query("CREATE ROLE nabeeh_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS");
+    await admin.query("CREATE ROLE nabeeh_ci_app LOGIN PASSWORD 'temporary-ci-app-only'");
+    await admin.query("GRANT nabeeh_runtime TO nabeeh_ci_app");
+    await admin.query("GRANT CONNECT ON DATABASE nabeeh_ci TO nabeeh_ci_app");
+    await admin.query(await readFile(new URL("../database/runtime-grants.sql",import.meta.url),"utf8"));
 
     await admin.query(`INSERT INTO nabeeh_organizations(id,display_name) VALUES
       ($1,'شركة الورد التجريبية'),($2,'شركة الحلويات التجريبية')`,[ROSE,CAKE]);
@@ -120,6 +117,27 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
         "SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1",[ROSE]);
       assert.deepEqual(audit.rows.map(r=>r.action),["connector.created"]);
     });
+    await t.test("failed audit append rolls back both the binding and proof consumption",async()=>{
+      const ctx={...rose,externalStoreId:"store-rollback"};
+      const token=proof(ctx);
+      await admin.query("REVOKE INSERT ON nabeeh_audit_events FROM nabeeh_runtime");
+      try {
+        await assert.rejects(repo.install(ctx,token),{code:"42501"});
+      } finally {
+        await admin.query("GRANT INSERT ON nabeeh_audit_events TO nabeeh_runtime");
+      }
+      assert.equal(await repo.status(ctx),null);
+      const outcomes=await Promise.all([
+        repo.installWithOutcome(ctx,token),
+        new NabeehPgConnections(db,verifier).installWithOutcome(ctx,token),
+      ]);
+      assert.equal(outcomes.filter(result=>result.created).length,1);
+      assert.equal(outcomes[0].connection.id,outcomes[1].connection.id);
+      const crossReceipts=await db.withinTenant(CAKE,tx=>tx.query(
+        "SELECT connection_id FROM nabeeh_installation_receipts WHERE tenant_id=$1",[ROSE],
+      ));
+      assert.deepEqual(crossReceipts.rows,[]);
+    });
     await t.test("proof replay fails across API instances and a new verifier",async()=>{
       const token=proof({tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-second"});
       const verification1=new LaylatyInstallProofVerifier(
@@ -153,7 +171,7 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       assert.equal(revoked.status,"REVOKED");
       assert.equal((await repo.status(rose)).status,"REVOKED");
       await assert.rejects(repo.install(rose,proof(rose)),ConnectorDenied);
-      const audit=await admin.query("SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1 ORDER BY created_at",[ROSE]);
+      const audit=await admin.query("SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1 AND subject_id=$2 ORDER BY created_at",[ROSE,revoked.id]);
       assert.deepEqual(audit.rows.map(r=>r.action),["connector.created","connector.revoked"]);
     });
     await t.test("read-only catalog and missing context cannot leak data",async()=>{
@@ -216,22 +234,30 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
         res=await call("GET","/v1/laylaty/connections/store-bouquet",null);
         assert.equal(res.status,401);
         const fresh={tenantId:ROSE,actorId:"owner-rose",externalStoreId:"store-bouquet"};
-        res=await call("POST","/v1/laylaty/connections",roseAccess,{
-          ...{tenantId:CAKE,actorId:"owner-cake"},
+        const installBody={
+          tenantId:CAKE,actorId:"owner-cake",
           externalStoreId:fresh.externalStoreId,installationProof:proof(fresh),
-        });
+        };
+        res=await call("POST","/v1/laylaty/connections",roseAccess,installBody);
         assert.equal(res.status,201);
         const record=await res.json();
-        assert.equal(record.state,"ACTIVE");
+        assert.equal(record.state,"CONNECTED");
+        res=await call("POST","/v1/laylaty/connections",roseAccess,installBody);
+        assert.equal(res.status,200);
+        assert.deepEqual(await res.json(),record);
         assert.equal((await (await call("GET",
-          "/v1/laylaty/connections/store-bouquet",roseAccess)).json()).state,"ACTIVE");
+          "/v1/laylaty/connections/store-bouquet",roseAccess)).json()).state,"CONNECTED");
         const outsider=await call("GET","/v1/laylaty/connections/store-bouquet",cakeAccess);
         assert.equal((await outsider.json()).state,"NOT_CONNECTED");
+        res=await call("POST","/v1/laylaty/connections",cakeAccess,installBody);
+        assert.equal(res.status,403);
         res=await call("DELETE","/v1/laylaty/connections/store-bouquet",viewerAccess);
         assert.equal(res.status,403);
         res=await call("DELETE","/v1/laylaty/connections/store-bouquet",roseAccess);
         assert.equal(res.status,200);
         assert.equal((await res.json()).state,"REVOKED");
+        res=await call("POST","/v1/laylaty/connections",roseAccess,installBody);
+        assert.equal(res.status,409);
         assert.equal((await (await call("GET",
           "/v1/laylaty/connections/store-bouquet",roseAccess)).json()).state,"REVOKED");
       }finally{

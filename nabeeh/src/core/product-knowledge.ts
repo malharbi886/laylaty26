@@ -85,6 +85,7 @@ export class NabeehProductKnowledge {
     } catch {
       return HANDOFF;
     }
+    await this.connections.requireScope({ ...input, scope: "stock.read" });
     const nowMs = Date.now();
     if (!isValidProduct(fetched, connection, input.sku, nowMs)) return HANDOFF;
     const p = fetched;

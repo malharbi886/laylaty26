@@ -4,6 +4,9 @@
  * This stores merchant link state in NABEEH's OWN database. It never queries
  * Laylaty SQL or accepts merchant approval booleans from a browser.
  */
+import { createHash } from "node:crypto";
+import { ProofRejected } from "../core/installation-proof.ts";
+import { consumeInstallationNonce } from "./postgres-nonces.ts";
 import { ConnectorDenied } from "../core/connectors.ts";
 import { LaylatyInstallProofVerifier } from "../core/installation-proof.ts";
 import { NabeehTenantDb } from "./postgres-tenant.ts";
@@ -18,6 +21,8 @@ export type PersistentConnection = Readonly<{
   external_store_id:string;
   status:"ACTIVE"|"REVOKED";
 }>;
+export class ReauthorizationRequired extends ConnectorDenied {}
+
 export type PersistentContext = Readonly<{
   tenantId:string;actorId:string;externalStoreId:string;
 }>;
@@ -63,42 +68,65 @@ export class NabeehPgConnections {
     });
   }
 
-  async install(ctx:PersistentContext,signedProof:string):Promise<PersistentConnection> {
+  async install(ctx: PersistentContext, signedProof: string): Promise<PersistentConnection> {
+    return (await this.installWithOutcome(ctx, signedProof)).connection;
+  }
+
+  async installWithOutcome(ctx: PersistentContext, signedProof: string): Promise<{
+    connection: PersistentConnection;
+    created: boolean;
+  }> {
     valid(ctx);
-    if(typeof signedProof!=="string" || signedProof.length>6000)
-      throw new ConnectorDenied("Missing signed installation proof");
-    // Preflight authorization avoids consuming valid proof for unauthorized users.
-    await this.db.withinTenant(ctx.tenantId,async tx=>assertMember(tx,ctx,true));
-    // Trusted Laylaty proof is cryptographically bound to NABEEH tenant, actor,
-    // store and consent. Nonce is consumed in the persistent NABEEH database.
-    await this.verifier.verifyOnce(signedProof,ctx);
-    return this.db.withinTenant(ctx.tenantId,async tx=>{
-      await assertMember(tx,ctx,true);
-      const inserted=await tx.query<PersistentConnection>(
-        "INSERT INTO nabeeh_connector_installations "+
-        "(tenant_id,provider,external_store_id,approved_at,consented_at) "+
-        "VALUES ($1,'LAYLATY',$2,now(),now()) "+
-        "ON CONFLICT (provider,external_store_id) DO NOTHING "+
-        "RETURNING id,external_store_id,status",
-        [ctx.tenantId,ctx.externalStoreId],
-      );
-      const record=inserted.rows[0];
-      if(record){
-        await tx.query(
-          "INSERT INTO nabeeh_audit_events(tenant_id,actor_id,action,subject_id) "+
-          "VALUES($1,$2,'connector.created',$3)",
-          [ctx.tenantId,ctx.actorId,record.id],
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      await assertMember(tx, ctx, true);
+      const claim = this.verifier.verifyClaim(signedProof, ctx);
+      const digest = createHash("sha256").update(signedProof).digest("hex");
+      if (!(await consumeInstallationNonce(tx, claim.iss, claim.nonce, claim.exp))) {
+        const receipt = await tx.query<PersistentConnection>(
+          "SELECT c.id,c.external_store_id,c.status FROM nabeeh_installation_receipts r " +
+          "JOIN nabeeh_connector_installations c ON (c.tenant_id,c.id)=(r.tenant_id,r.connection_id) " +
+          "WHERE r.tenant_id=$1 AND r.actor_id=$2 AND r.proof_digest=$3 " +
+          "AND c.provider='LAYLATY' AND c.external_store_id=$4 AND r.expires_at > clock_timestamp()",
+          [ctx.tenantId, ctx.actorId, digest, ctx.externalStoreId],
         );
-        return record;
+        const previous = receipt.rows[0];
+        if (!previous) throw new ProofRejected();
+        if (previous.status !== "ACTIVE") throw new ReauthorizationRequired("Connection revoked");
+        return {connection: previous, created: false};
       }
-      const owned=await tx.query<PersistentConnection>(
-        "SELECT id,external_store_id,status FROM nabeeh_connector_installations "+
-        "WHERE tenant_id=$1 AND provider='LAYLATY' AND external_store_id=$2",
-        [ctx.tenantId,ctx.externalStoreId],
+
+      const inserted = await tx.query<PersistentConnection>(
+        "INSERT INTO nabeeh_connector_installations " +
+        "(tenant_id,provider,external_store_id,approved_at,consented_at) " +
+        "VALUES ($1,'LAYLATY',$2,now(),now()) " +
+        "ON CONFLICT (provider,external_store_id) DO NOTHING " +
+        "RETURNING id,external_store_id,status",
+        [ctx.tenantId, ctx.externalStoreId],
       );
-      if(owned.rows[0]?.status==="ACTIVE") return owned.rows[0];
-      // Includes another tenant's store, or a previously revoked link.
-      throw new ConnectorDenied("Store already reserved or revoked");
+      const created = inserted.rows[0];
+      let connection: PersistentConnection | undefined = created;
+      if (created) {
+        await tx.query(
+          "INSERT INTO nabeeh_audit_events(tenant_id,actor_id,action,subject_id) " +
+          "VALUES($1,$2,'connector.created',$3)",
+          [ctx.tenantId, ctx.actorId, created.id],
+        );
+      } else {
+        const owned = await tx.query<PersistentConnection>(
+          "SELECT id,external_store_id,status FROM nabeeh_connector_installations " +
+          "WHERE tenant_id=$1 AND provider='LAYLATY' AND external_store_id=$2",
+          [ctx.tenantId, ctx.externalStoreId],
+        );
+        connection = owned.rows[0];
+        if (!connection) throw new ConnectorDenied("Store unavailable");
+        if (connection.status !== "ACTIVE") throw new ReauthorizationRequired("Connection revoked");
+      }
+      await tx.query(
+        "INSERT INTO nabeeh_installation_receipts(tenant_id,actor_id,proof_digest,connection_id,expires_at) " +
+        "VALUES($1,$2,$3,$4,to_timestamp($5))",
+        [ctx.tenantId, ctx.actorId, digest, connection.id, claim.exp],
+      );
+      return {connection, created: Boolean(created)};
     });
   }
 

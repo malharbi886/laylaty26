@@ -25,10 +25,10 @@ export class VerifiedInstallationGrants implements InstallationAuthority {
 
   /** Consume verified single-use proof; create a narrowly scoped, short-lived grant. */
   async acceptProof(token: string, ctx: InstallContext): Promise<void> {
-    await this.verifier.verifyOnce(token, ctx);
+    const claim = await this.verifier.verifyOnce(token, ctx);
     const key = this.key(ctx);
     // A grant lives for only 10 seconds and cannot outlive its signed approval.
-    this.grantExpiry.set(key, this.clock() + 10_000);
+    this.grantExpiry.set(key, Math.min(claim.exp * 1000, this.clock() + 10_000));
   }
 
   async assertApprovedInstallation(tenantId: string, actorId: string, storeId: string): Promise<void> {

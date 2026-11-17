@@ -19,7 +19,7 @@ function fixture({failSql}={}) {
           }
           return {rows:[]};
         },
-        release(){events.push({id,sql:"RELEASE",values:[]});},
+        release(error){events.push({id,sql:"RELEASE",values:[],error});},
       };
       clients.push(client);
       return client;
@@ -91,4 +91,12 @@ test("failed COMMIT attempts rollback and releases connection",async()=>{
   const {db,events}=fixture({failSql:"COMMIT"});
   await assert.rejects(db.withinTenant(ROSE,async()=>42),/Simulated/);
   assert.deepEqual(events.slice(-3).map(e=>e.sql),["COMMIT","ROLLBACK","RELEASE"]);
+});
+
+test("discards the connection when rollback fails", async () => {
+  const { db, events } = fixture({failSql:"ROLLBACK"});
+  await assert.rejects(db.withinTenant(ROSE, async () => {
+    throw new Error("original failure");
+  }), /original failure/);
+  assert.match(events.at(-1).error.message, /rollback failed/);
 });

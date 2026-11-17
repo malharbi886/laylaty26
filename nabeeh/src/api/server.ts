@@ -115,14 +115,15 @@ export function createNabeehApi(deps: NabeehApiDeps): Server {
         // Existing connection is idempotent only if the authenticated user
         // still has manager rights and the service remains enabled.
         const unchanged=await deps.quickConnect.connect(context);
-        respond(res,200,{state:"CONNECTED",connectionId:unchanged.id});return;
+        respond(res,200,{state:"CONNECTED",connectionId:unchanged.id,externalStoreId:context.externalStoreId});return;
       }
       if (typeof body.installationProof!=="string") {
         throw new ClientInputError("Installation proof missing");
       }
+      await deps.quickConnect.assertCanConnect(context);
       await deps.grants.acceptProof(body.installationProof,context);
       const created=await deps.quickConnect.connect(context);
-      respond(res,201,{state:"CONNECTED",connectionId:created.id});
+      respond(res,201,{state:"CONNECTED",connectionId:created.id,externalStoreId:context.externalStoreId});
     } catch (err) {
       if (err instanceof ClientInputError) {
         respond(res,400,{error:"INVALID_REQUEST"});return;

@@ -119,3 +119,20 @@ test("invalid SKU is denied, provider is not called", async () => {
   await assert.rejects(knowledge.answer({ ...ctx, sku: "../other-store" }), ConnectorDenied);
   assert.equal(getReads(), 0);
 });
+
+test("revocation during a provider read prevents returning product data", async () => {
+  const { registry, product, ctx } = await setup();
+  const started = Promise.withResolvers();
+  const fetched = Promise.withResolvers();
+  const knowledge = new NabeehProductKnowledge(registry, {
+    fetchApprovedProduct() {
+      started.resolve();
+      return fetched.promise;
+    },
+  });
+  const answer = knowledge.answer(ctx);
+  await started.promise;
+  await registry.revoke(ctx);
+  fetched.resolve(product);
+  await assert.rejects(answer, ConnectorDenied);
+});

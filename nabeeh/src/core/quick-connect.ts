@@ -41,6 +41,12 @@ export class NabeehQuickConnect {
     this.entitlement = entitlement;
   }
 
+  async assertCanConnect(input: { tenantId: string; actorId: string; externalStoreId: string }): Promise<void> {
+    validId(input.externalStoreId);
+    await this.registry.listForManagement(input);
+    await this.entitlement.assertNabeehEnabled(input.tenantId, input.externalStoreId);
+  }
+
   async status(input: {
     tenantId: string;
     actorId: string;

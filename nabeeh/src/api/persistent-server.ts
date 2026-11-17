@@ -9,7 +9,8 @@ import type { SessionIdentity } from "./server.ts";
 import { ConnectorDenied } from "../core/connectors.ts";
 import { ProofRejected } from "../core/installation-proof.ts";
 import { NabeehAuthenticationRejected } from "./jwt-identity.ts";
-import { NabeehPgConnections } from "../storage/postgres-connections.ts";
+import { ReauthorizationRequired } from "../storage/postgres-connections.ts";
+import type { NabeehPgConnections } from "../storage/postgres-connections.ts";
 
 export type PersistentApiDeps=Readonly<{
   identity:SessionIdentity;
@@ -70,7 +71,8 @@ export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
       if(id && req.method==="GET") {
         const existing=await deps.connections.status({...principal,externalStoreId:id});
         response(res,200,{
-          state:existing?.status??"NOT_CONNECTED",
+          state:existing?.status==="ACTIVE" ? "CONNECTED" : existing?.status??"NOT_CONNECTED",
+          provider:"LAYLATY",
           connectionId:existing?.id??null,
           externalStoreId:id,
         });return;
@@ -86,16 +88,16 @@ export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
           !/^[a-z0-9][a-z0-9-]{2,79}$/.test(externalStoreId) ||
           typeof installationProof!=="string" || installationProof.length>6000)
         throw new InputRejected();
-      const created=await deps.connections.install(
+      const { connection, created }=await deps.connections.installWithOutcome(
         {...principal,externalStoreId},installationProof,
       );
-      response(res,201,{
-        state:created.status,connectionId:created.id,
-        externalStoreId:created.external_store_id,
+      response(res,created ? 201 : 200,{
+        state:"CONNECTED",connectionId:connection.id,
       });
     }catch(err){
       if(err instanceof InputRejected)response(res,400,{error:"INVALID_REQUEST"});
-      else if(err instanceof NabeehAuthenticationRejected)response(res,401,{error:"AUTHENTICATION_REQUIRED"});
+      else if(err instanceof NabeehAuthenticationRejected)response(res,401,{error:"UNAUTHENTICATED"});
+      else if(err instanceof ReauthorizationRequired)response(res,409,{error:"REAUTHORIZATION_REQUIRED"});
       else if(err instanceof ProofRejected || err instanceof ConnectorDenied)
         response(res,403,{error:"NOT_AUTHORIZED"});
       else response(res,500,{error:"INTERNAL_ERROR"});

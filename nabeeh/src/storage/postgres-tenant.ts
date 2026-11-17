@@ -11,7 +11,7 @@ export interface PgQueryResult<Row = Record<string, unknown>> {
 }
 export interface PgClient {
   query<Row = Record<string, unknown>>(sql: string, values?: readonly unknown[]): Promise<PgQueryResult<Row>>;
-  release(): void;
+  release(error?: Error): void;
 }
 export interface PgPool {
   connect(): Promise<PgClient>;
@@ -43,6 +43,7 @@ export class NabeehTenantDb {
     const client=await this.pool.connect();
     let began=false;
     let active=false;
+    let discard: Error | undefined;
     try {
       await client.query("BEGIN");
       began=true;
@@ -64,12 +65,14 @@ export class NabeehTenantDb {
       active=false;
       if(began) {
         try {await client.query("ROLLBACK");}
-        catch { /* preserve original failure; pool health checked separately */ }
+        catch { discard = new Error("NABEEH rollback failed"); }
+      } else {
+        discard = new Error("NABEEH transaction did not start");
       }
       throw error;
     } finally {
       active=false;
-      client.release();
+      client.release(discard);
     }
   }
 

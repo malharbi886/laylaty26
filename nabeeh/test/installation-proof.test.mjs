@@ -6,6 +6,8 @@ import {
   issueSyntheticLaylatyProof,
 } from "../src/core/installation-proof.ts";
 
+import { VerifiedInstallationGrants } from "../src/core/verified-grants.ts";
+
 const now = 1794950000;
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const publicPem = publicKey.export({ type: "spki", format: "pem" });
@@ -79,4 +81,15 @@ test("two concurrent proof uses have exactly one winner", async () => {
   ]);
   assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
   assert.equal(results.filter(r=>r.status==="rejected").length,1);
+});
+
+test("an in-memory grant cannot outlive its signed approval", async () => {
+  let timestamp = (now + 119) * 1000;
+  const grants = new VerifiedInstallationGrants(verifier(() => Math.floor(timestamp / 1000)), () => timestamp);
+  await grants.acceptProof(issue(), context);
+  timestamp += 1000;
+  await assert.rejects(
+    grants.assertApprovedInstallation(context.tenantId, context.actorId, context.externalStoreId),
+    /new trusted Laylaty authorization/,
+  );
 });
