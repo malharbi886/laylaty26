@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مراجعة طلبات التجار | ليلتي — عرض تجريبي</title>
+<style>
+:root{--wine:#681B3B;--gold:#B58A4C;--paper:#fbf9fa;--ink:#36282e;font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}header{background:var(--wine);color:white;padding:22px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header h1{margin:0;font-size:24px}header span{font-size:13px;color:#efd9ad}
+main{max-width:1180px;margin:25px auto;padding:0 18px}
+.notice{border:1px solid #e8d0aa;border-radius:10px;padding:12px 18px;background:#fff8ed;color:#67471b;line-height:1.8;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:18px}
+.stat{background:white;border:1px solid #eee3e7;border-radius:12px;padding:18px}.stat strong{font-size:28px;color:var(--wine);display:block}.stat span{color:#76656c;font-size:13px}
+.controls{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:15px}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--wine);background:white;color:var(--wine);padding:10px 16px}
+button:disabled{opacity:.48;cursor:not-allowed}
+button.primary{background:var(--wine);color:white}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.card{background:white;border:1px solid #ebdfe4;border-radius:14px;padding:22px;line-height:1.8}
+.card h2{margin:0;color:var(--wine);font-size:19px}.card p{margin:5px 0 10px;color:#72626a;font-size:13px}
+.badge{display:inline-block;padding:3px 11px;border-radius:20px;background:#f7ecf0;color:var(--wine);font-size:12px;font-weight:bold}
+.badge.ok{background:#eaf5ed;color:#1c683d}.badge.no{background:#f8ebeb;color:#923636}
+.services{margin:12px 0;display:flex;gap:7px;flex-wrap:wrap}.services span{background:#fff8f2;border:1px solid #eedfcb;border-radius:16px;padding:5px 9px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+small{display:block;color:#85767e}
+@media(max-width:700px){.cards{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.stat{padding:12px}.stat strong{font-size:23px}}
+</style></head><body>
+<header><h1>ليلتي | مراجعة طلبات انضمام التجار</h1><span>لوحة إدارة تجريبية — لا ترتبط ببيانات العملاء الفعلية</span></header>
+<main><div class="notice"><b>وضع المعاينة:</b> جميع الأسماء والطلبات وهمية، وقرارات الموافقة والرفض هنا محلية داخل الصفحة فقط ولا تُرسل إلى إدارة ليلتي، ولا تُفعّل أي خدمة حقيقية.</div>
+<div class="stats"><div class="stat"><strong id="pendingCount">0</strong><span>قيد المراجعة</span></div><div class="stat"><strong id="approvedCount">0</strong><span>مقبولة</span></div><div class="stat"><strong id="rejectedCount">0</strong><span>مرفوضة</span></div></div>
+<div class="controls"><h2>طلبات الانضمام</h2><div role="group" aria-label="تصفية الطلبات"><button type="button" data-filter="ALL" class="primary">الكل</button><button type="button" data-filter="PENDING">قيد المراجعة</button><button type="button" data-filter="APPROVED">المقبولة</button><button type="button" data-filter="REJECTED">المرفوضة</button></div></div>
+<div id="requests" class="cards" aria-live="polite"></div>
+</main>
+<script>
+(()=>{
+const labels={LAYLATY_MARKETPLACE:'متجر على منصة ليلتي',LAYLATY_POS:'نظام كاشير',LAYLATY_ACCOUNTING:'برنامج ليلتي المحاسبي',LAYLATY_HALLS:'برنامج ليلتي لإدارة القاعات',LAYLATY_AI:'موظف ليلتي الذكي'};
+const names={PENDING:'قيد المراجعة',APPROVED:'مقبول',REJECTED:'مرفوض'};
+const requests=[
+ {id:'demo-request-001',business:'متجر الورد التجريبي',owner:'تاجر تجريبي (أ)',status:'PENDING',services:['LAYLATY_MARKETPLACE','LAYLATY_AI'],active:[]},
+ {id:'demo-request-002',business:'متجر الضيافة التجريبي',owner:'تاجر تجريبي (ب)',status:'PENDING',services:['LAYLATY_POS','LAYLATY_ACCOUNTING'],active:[]},
+ {id:'demo-request-003',business:'قاعة مناسبات تجريبية',owner:'تاجر تجريبي (ج)',status:'PENDING',services:['LAYLATY_HALLS'],active:[]}
+];
+let filter='ALL';
+const root=document.getElementById('requests');
+function render(){
+ for(const status of ['PENDING','APPROVED','REJECTED'])document.getElementById(status.toLowerCase()+'Count').textContent=requests.filter(x=>x.status===status).length;
+ root.replaceChildren();
+ requests.filter(x=>filter==='ALL'||x.status===filter).forEach(r=>{
+  const card=document.createElement('article');card.className='card';
+  const title=document.createElement('h2');title.textContent=r.business;card.append(title);
+  const subtitle=document.createElement('p');subtitle.textContent='رقم الطلب: '+r.id+' — '+r.owner;card.append(subtitle);
+  const badge=document.createElement('span');badge.className='badge'+(r.status==='APPROVED'?' ok':r.status==='REJECTED'?' no':'');badge.textContent=names[r.status];card.append(badge);
+  const serviceBox=document.createElement('div');serviceBox.className='services';
+  r.services.forEach(code=>{const s=document.createElement('span');s.textContent=labels[code]+' — '+(r.active.includes(code)?'مفعّلة تجريبيًا':r.status==='APPROVED'?'بانتظار التفعيل':'مطلوبة');serviceBox.append(s);});card.append(serviceBox);
+  const actions=document.createElement('div');actions.className='actions';
+  if(r.status==='PENDING'){
+   for(const [text,status,cls] of [['موافقة','APPROVED','primary'],['رفض','REJECTED','']]){
+    const btn=document.createElement('button');btn.type='button';btn.className=cls;btn.textContent=text;btn.addEventListener('click',()=>{r.status=status;render();});actions.append(btn);
+   }
+  }
+  if(r.status==='APPROVED'){
+   r.services.filter(code=>!r.active.includes(code)).forEach(code=>{const btn=document.createElement('button');btn.type='button';btn.textContent='تفعيل تجريبي: '+labels[code];btn.addEventListener('click',()=>{r.active.push(code);render();});actions.append(btn);});
+  }
+  card.append(actions);root.append(card);
+ });
+ if(!root.childElementCount){const empty=document.createElement('p');empty.textContent='لا توجد طلبات مطابقة.';root.append(empty);}
+}
+document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+ filter=btn.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('primary',b===btn));render();
+}));
+render();
+})();
+</script></body></html>
