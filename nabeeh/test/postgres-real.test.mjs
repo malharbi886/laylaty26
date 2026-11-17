@@ -12,7 +12,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { NabeehJwtIdentity } from "../src/api/jwt-identity.ts";
 import { createNabeehPersistentApi } from "../src/api/persistent-server.ts";
 import { NabeehTenantDb } from "../src/storage/postgres-tenant.ts";
-import { CatalogSyncUnavailable, NabeehPgConnections } from "../src/storage/postgres-connections.ts";
+import { CatalogSyncUnavailable, FollowUpAlreadyClosed, NabeehPgConnections } from "../src/storage/postgres-connections.ts";
 import { PgSingleUseNonceStore } from "../src/storage/postgres-nonces.ts";
 import {
   LaylatyInstallProofVerifier,
@@ -46,7 +46,7 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
     t.after(async()=>{await app.end();await admin.end();});
 
     // All roles and migrations below belong only to the disposable database.
-    for (const file of ["0001_independent_core.sql", "0002_installation_receipts.sql", "0003_conversation_turns.sql"]) {
+    for (const file of ["0001_independent_core.sql", "0002_installation_receipts.sql", "0003_conversation_turns.sql", "0004_follow_up_replies.sql"]) {
       await admin.query(await readFile(new URL("../database/"+file,import.meta.url),"utf8"));
     }
     await admin.query("CREATE ROLE nabeeh_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS");
@@ -138,6 +138,30 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       assert.deepEqual(await repo.conversation({...rose,externalStoreId:"store-cake"},true),[]);
       await assert.rejects(repo.ask({...ctx,actorId:"owner-rose"},requestId,question),ConnectorDenied);
       await assert.rejects(repo.conversation({...rose,actorId:"viewer-rose"},true),ConnectorDenied);
+    });
+    await t.test("staff closure is tenant-bound, write-once, and visible to the question author",async()=>{
+      const owner={tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-cake"};
+      const turn=await repo.ask(owner,"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa13","أحتاج متابعة من الموظف");
+      const agent={...owner,actorId:"agent-cake"};
+      await admin.query("INSERT INTO nabeeh_memberships(tenant_id,user_id,role) VALUES($1,$2,'agent')",[CAKE,agent.actorId]);
+      await assert.rejects(repo.closeFollowUp({...rose,externalStoreId:owner.externalStoreId},turn.id,"رد"),ConnectorDenied);
+      await assert.rejects(repo.closeFollowUp({...rose,actorId:"viewer-rose"},turn.id,"رد"),ConnectorDenied);
+      await assert.rejects(repo.closeFollowUp(agent,turn.id,"  "),ConnectorDenied);
+      const messages=["سنتابع طلبك اليوم","سنتواصل معك غدًا"];
+      const staff=[agent,owner];
+      const results=await Promise.allSettled(staff.map((actor,index)=>repo.closeFollowUp(actor,turn.id,messages[index])));
+      const winnerIndex=results.findIndex(result=>result.status==="fulfilled");
+      const loserIndex=1-winnerIndex;
+      const winner=results[winnerIndex];
+      assert.ok(results[loserIndex].reason instanceof FollowUpAlreadyClosed);
+      assert.deepEqual(await repo.closeFollowUp(staff[winnerIndex],turn.id,winner.value.staff_reply),winner.value);
+      await assert.rejects(repo.closeFollowUp(staff[loserIndex],turn.id,winner.value.staff_reply),FollowUpAlreadyClosed);
+      const visible=(await repo.conversation(owner)).find(result=>result.id===turn.id);
+      assert.equal(visible.staff_reply,winner.value.staff_reply);
+      assert.ok(visible.closed_at);
+      assert.deepEqual(await repo.conversation(agent),[]);
+      const answered=(await repo.conversation(owner)).find(result=>result.outcome==="ANSWERED");
+      await assert.rejects(repo.closeFollowUp(agent,answered.id,"رد"),ConnectorDenied);
     });
     await t.test("catalog sync enforces store binding, versions and revocation",async()=>{
       const ctx={...rose,externalStoreId:"store-sync"};

@@ -25,6 +25,7 @@ export type PersistentConnection = Readonly<{
 }>;
 export class ReauthorizationRequired extends ConnectorDenied {}
 export class CatalogSyncUnavailable extends Error {}
+export class FollowUpAlreadyClosed extends Error {}
 
 export type PersistentContext = Readonly<{
   tenantId:string;actorId:string;externalStoreId:string;
@@ -48,12 +49,21 @@ async function assertMember(tx:TenantTransaction,ctx:PersistentContext,manage:bo
   return role;
 }
 
+async function assertStaff(tx: TenantTransaction, ctx: PersistentContext): Promise<void> {
+  const role = await assertMember(tx, ctx, false);
+  if (role !== "owner" && role !== "admin" && role !== "agent") {
+    throw new ConnectorDenied("Inbox unavailable");
+  }
+}
+
 type ConversationRow = {
   id: string;
   question: string;
   outcome: "ANSWERED" | "CLARIFY" | "HUMAN_HANDOFF";
   reply: string;
   source_version: string | null;
+  staff_reply?: string | null;
+  closed_at?: Date | null;
 };
 const turnFields = "id,question,outcome,reply,source_version";
 const handoff = "تعذّر تقديم إجابة موثّقة. سُجّل طلب متابعة لفريق المتجر.";
@@ -167,17 +177,55 @@ export class NabeehPgConnections {
   async conversation(ctx: PersistentContext, inbox = false): Promise<ConversationRow[]> {
     valid(ctx);
     return this.db.withinTenant(ctx.tenantId, async tx => {
-      const role = await assertMember(tx, ctx, false);
-      if (inbox && role === "viewer") throw new ConnectorDenied("Inbox unavailable");
+      if (inbox) await assertStaff(tx, ctx);
+      else await assertMember(tx, ctx, false);
       const result = await tx.query<ConversationRow>(
-        "SELECT t.id,t.question,t.outcome,t.reply,t.source_version FROM nabeeh_conversation_turns t " +
+        "SELECT t.id,t.question,t.outcome,t.reply,t.source_version,f.message AS staff_reply,f.created_at AS closed_at " +
+        "FROM nabeeh_conversation_turns t " +
         "JOIN nabeeh_connector_installations c ON (t.tenant_id,t.connection_id)=(c.tenant_id,c.id) " +
+        "LEFT JOIN nabeeh_follow_up_replies f ON (t.tenant_id,t.id)=(f.tenant_id,f.turn_id) " +
         "WHERE t.tenant_id=$1 AND c.provider='LAYLATY' AND c.external_store_id=$2 " +
         "AND (($4 AND t.outcome='HUMAN_HANDOFF') OR (NOT $4 AND t.actor_id=$3)) " +
         "ORDER BY t.created_at DESC, t.id DESC LIMIT 50",
         [ctx.tenantId, ctx.externalStoreId, ctx.actorId, inbox],
       );
       return result.rows;
+    });
+  }
+
+  async closeFollowUp(ctx: PersistentContext, turnId: string, message: string) {
+    valid(ctx);
+    if (typeof turnId !== "string" || !TENANT_UUID.test(turnId) || typeof message !== "string") {
+      throw new ConnectorDenied("Invalid follow-up");
+    }
+    message = message.trim();
+    if (!message || [...message].length > 1000 || message.includes("\0")) throw new ConnectorDenied("Invalid follow-up reply");
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      await assertStaff(tx, ctx);
+      const target =
+        "FROM nabeeh_conversation_turns t JOIN nabeeh_connector_installations c " +
+        "ON (t.tenant_id,t.connection_id)=(c.tenant_id,c.id) ";
+      const scope =
+        "WHERE t.tenant_id=$1 AND c.provider='LAYLATY' AND c.external_store_id=$2 " +
+        "AND t.id=$3 AND t.outcome='HUMAN_HANDOFF'";
+      const key = [ctx.tenantId, ctx.externalStoreId, turnId];
+      const inserted = await tx.query<{id: string; staff_reply: string; closed_at: Date}>(
+        "INSERT INTO nabeeh_follow_up_replies(tenant_id,turn_id,staff_actor_id,message) " +
+        "SELECT t.tenant_id,t.id,$4,$5 " + target + scope +
+        " ON CONFLICT (tenant_id,turn_id) DO NOTHING " +
+        "RETURNING turn_id AS id,message AS staff_reply,created_at AS closed_at",
+        [...key, ctx.actorId, message],
+      );
+      if (inserted.rows[0]) return inserted.rows[0];
+
+      const {rows} = await tx.query<{id: string; staff_reply: string; closed_at: Date; staff_actor_id: string}>(
+        "SELECT f.turn_id AS id,f.message AS staff_reply,f.created_at AS closed_at,f.staff_actor_id " + target +
+        "JOIN nabeeh_follow_up_replies f ON (t.tenant_id,t.id)=(f.tenant_id,f.turn_id) " + scope, key,
+      );
+      const previous = rows[0];
+      if (!previous) throw new ConnectorDenied("Follow-up unavailable");
+      if (previous.staff_actor_id !== ctx.actorId || previous.staff_reply !== message) throw new FollowUpAlreadyClosed();
+      return {id: previous.id, staff_reply: previous.staff_reply, closed_at: previous.closed_at};
     });
   }
 

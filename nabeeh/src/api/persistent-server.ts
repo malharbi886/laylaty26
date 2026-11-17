@@ -10,7 +10,7 @@ import type { SessionIdentity } from "./server.ts";
 import { ConnectorDenied } from "../core/connectors.ts";
 import { ProofRejected } from "../core/installation-proof.ts";
 import { NabeehAuthenticationRejected } from "./jwt-identity.ts";
-import { CatalogSyncUnavailable, ReauthorizationRequired } from "../storage/postgres-connections.ts";
+import { CatalogSyncUnavailable, FollowUpAlreadyClosed, ReauthorizationRequired } from "../storage/postgres-connections.ts";
 import type { NabeehPgConnections } from "../storage/postgres-connections.ts";
 
 export type PersistentApiDeps=Readonly<{
@@ -69,8 +69,11 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       const conversation = /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/(conversation|inbox)$/.exec(url.pathname);
       const isConversation = req.method === "GET" || (req.method === "POST" && conversation?.[2] === "conversation")
         ? conversation : null;
+      const closeFollowUp = req.method === "POST"
+        ? /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/inbox\/([a-f0-9-]{36})\/close$/.exec(url.pathname)
+        : null;
       const isInstall=url.pathname==="/v1/laylaty/connections" && req.method==="POST";
-      if(!sync && !isConversation && !product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
+      if(!closeFollowUp && !sync && !isConversation && !product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
         response(res,404,{error:"NOT_FOUND"});return;
       }
       // JWT identity is provided by NABEEH (separate from Laylaty).
@@ -79,6 +82,13 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       catch{throw new NabeehAuthenticationRejected();}
       if(!principal || typeof principal.tenantId!=="string" || typeof principal.actorId!=="string")
         throw new NabeehAuthenticationRejected();
+      if (closeFollowUp) {
+        const [, externalStoreId, turnId] = closeFollowUp;
+        const {message} = await json(req);
+        if (typeof message !== "string") throw new InputRejected();
+        response(res, 200, await deps.connections.closeFollowUp({...principal, externalStoreId}, turnId, message));
+        return;
+      }
       if (isConversation) {
         const [, externalStoreId, resource] = isConversation;
         const context = {...principal, externalStoreId};
@@ -131,6 +141,7 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       if(err instanceof InputRejected)response(res,400,{error:"INVALID_REQUEST"});
       else if(err instanceof NabeehAuthenticationRejected)response(res,401,{error:"UNAUTHENTICATED"});
       else if(err instanceof CatalogSyncUnavailable)response(res,502,{error:"CATALOG_SOURCE_UNAVAILABLE"});
+      else if(err instanceof FollowUpAlreadyClosed)response(res,409,{error:"FOLLOW_UP_ALREADY_CLOSED"});
       else if(err instanceof ReauthorizationRequired)response(res,409,{error:"REAUTHORIZATION_REQUIRED"});
       else if(err instanceof ProofRejected || err instanceof ConnectorDenied)
         response(res,403,{error:"NOT_AUTHORIZED"});

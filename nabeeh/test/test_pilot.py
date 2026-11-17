@@ -61,10 +61,17 @@ with sync_playwright() as playwright:
     ticket = follow_up.locator("bdi").inner_text()
     assert re.fullmatch("[a-f0-9-]{36}", ticket)
     page.locator("#load-inbox").click()
-    expect(page.locator("#inbox")).to_contain_text(ticket)
+    inbox = page.locator("#inbox")
+    expect(inbox).to_contain_text(ticket)
+    expect(inbox).to_contain_text("حالة المتابعة: مفتوح")
+    inbox.get_by_label("رد الموظف").fill("سيتابع فريق الورد طلبك.")
+    inbox.get_by_role("button", name="حفظ الرد وإغلاق الطلب").click()
+    expect(inbox).to_contain_text("حالة المتابعة: مغلق")
+    expect(page.locator("#conversation")).to_contain_text("سيتابع فريق الورد طلبك.")
     page.reload()
     expect(page.locator("#connection-id")).to_have_text(first)
     expect(page.locator("#conversation")).to_contain_text(ticket)
+    expect(page.locator("#conversation")).to_contain_text("سيتابع فريق الورد طلبك.")
 
     with page.expect_response(lambda r: r.url.endswith("/pilot/session/store-cake")) as session:
         store.select_option("store-cake")
@@ -105,4 +112,4 @@ with sync_playwright() as playwright:
     expect(page.locator("#connection-id")).to_have_text(second)
     assert not errors, errors
     browser.close()
-print("Pilot passed: consent, two isolated tenants, persisted links and revocation, product evidence, Arabic conversation, clarification and isolated follow-up.")
+print("Pilot passed: consent, two isolated tenants, persisted links and revocation, product evidence, Arabic conversation, clarification isolated follow-up and staff closure.")

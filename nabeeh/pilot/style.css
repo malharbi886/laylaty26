@@ -23,3 +23,4 @@ bdi{overflow-wrap:anywhere}
 #conversation li p,#inbox li p{margin:.25rem 0}
 
 #sync-product{margin-top:.75rem}
+#inbox textarea{display:block;width:100%;min-height:5rem;padding:.5rem;margin:.25rem 0 .5rem;font:inherit}

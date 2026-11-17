@@ -71,7 +71,7 @@ try {
       await delay(500);
     }
   }
-  for (const file of ['0001_independent_core.sql', '0002_installation_receipts.sql', '0003_conversation_turns.sql']) {
+  for (const file of ['0001_independent_core.sql', '0002_installation_receipts.sql', '0003_conversation_turns.sql', '0004_follow_up_replies.sql']) {
     await admin.query(await readFile(new URL('../database/' + file, import.meta.url), 'utf8'));
   }
   await admin.query('CREATE ROLE nabeeh_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS');
@@ -80,7 +80,8 @@ try {
   await admin.query(await readFile(new URL('../database/runtime-grants.sql', import.meta.url), 'utf8'));
   for (const store of stores.values()) {
     await admin.query('INSERT INTO nabeeh_organizations(id,display_name) VALUES($1,$2)', [store.tenantId, store.name]);
-    await admin.query("INSERT INTO nabeeh_memberships(tenant_id,user_id,role) VALUES($1,$2,'owner')", [store.tenantId, store.actorId]);
+    await admin.query("INSERT INTO nabeeh_memberships(tenant_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'agent')",
+      [store.tenantId, store.actorId, 'agent-' + store.actorId.slice('owner-'.length)]);
   }
   await admin.query(await readFile(new URL('catalog.sql', import.meta.url), 'utf8'));
   await admin.end();
@@ -126,7 +127,7 @@ try {
       send(res, 200, ...asset);
       return;
     }
-    const route = /^\/pilot\/(session|proof)\/(store-[a-z]+)$/.exec(req.url ?? '');
+    const route = /^\/pilot\/(session|staff|proof)\/(store-[a-z]+)$/.exec(req.url ?? '');
     if (req.method !== 'POST' || !route) return api(req, res);
 
     // Fixture credentials are available only to the same-origin local UI.
@@ -141,10 +142,11 @@ try {
       return;
     }
     try {
-      if (action === 'session') {
+      if (action === 'session' || action === 'staff') {
+        const actorId = action === 'staff' ? 'agent-' + store.actorId.slice('owner-'.length) : store.actorId;
         const token = await new SignJWT({ nabeeh_tenant_id: store.tenantId })
           .setProtectedHeader({ alg: 'RS256' }).setIssuer(issuer).setAudience(audience)
-          .setSubject(store.actorId).setIssuedAt().setExpirationTime('5m').sign(jwtKeys.privateKey);
+          .setSubject(actorId).setIssuedAt().setExpirationTime('5m').sign(jwtKeys.privateKey);
         send(res, 200, { token });
         return;
       }

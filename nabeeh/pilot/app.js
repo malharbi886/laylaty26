@@ -137,7 +137,7 @@ byId('product-form').addEventListener('submit', async event => {
     render();
   }
 });
-function turnElement(turn) {
+function turnElement(turn, inbox = false) {
   const item = document.createElement('li');
   item.dataset.turnId = turn.id;
   for (const text of [turn.question, turn.reply]) {
@@ -154,11 +154,38 @@ function turnElement(turn) {
     detail.append(value);
     item.append(detail);
   }
+  if (turn.staff_reply) {
+    const reply = document.createElement('p');
+    reply.textContent = 'رد فريق المتجر: ' + turn.staff_reply;
+    item.append(reply);
+  }
+  if (turn.outcome === 'HUMAN_HANDOFF') {
+    const state = document.createElement('p');
+    state.textContent = turn.closed_at ? 'حالة المتابعة: مغلق' : 'حالة المتابعة: مفتوح';
+    item.append(state);
+  }
+  if (inbox && !turn.closed_at) {
+    const form = document.createElement('form');
+    const label = document.createElement('label');
+    label.textContent = 'رد الموظف';
+    const message = document.createElement('textarea');
+    message.required = true;
+    message.maxLength = 1000;
+    label.append(message);
+    const submit = document.createElement('button');
+    submit.textContent = 'حفظ الرد وإغلاق الطلب';
+    form.append(label, submit);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      closeFollowUp(turn, item, message.value.trim());
+    });
+    item.append(form);
+  }
   return item;
 }
 
 function showTurns(id, turns) {
-  byId(id).replaceChildren(...turns.map(turnElement));
+  byId(id).replaceChildren(...turns.map(turn => turnElement(turn, id === 'inbox')));
   byId(id + '-status').textContent = turns.length ? '' :
     id === 'inbox' ? 'لا توجد طلبات متابعة لهذا المتجر.' : 'لا توجد رسائل لهذا المتجر بعد.';
 }
@@ -176,7 +203,7 @@ async function runConversation(inbox) {
   status.textContent = 'جارٍ التحميل…';
   render();
   try {
-    const {token} = await request('/pilot/session/' + id, 'POST');
+    const {token} = await request('/pilot/' + (inbox ? 'staff/' : 'session/') + id, 'POST');
     if (inbox) {
       const result = await request(connectionPath(id) + '/inbox', 'GET', token);
       showTurns('inbox', result.turns);
@@ -192,6 +219,33 @@ async function runConversation(inbox) {
     }
   } catch {
     status.textContent = 'تعذّر إكمال الطلب. يمكنك إعادة المحاولة.';
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+async function closeFollowUp(turn, item, message) {
+  if (busy || !message) return;
+  const id = store.value;
+  const status = byId('inbox-status');
+  busy = true;
+  item.querySelector('button').disabled = true;
+  status.textContent = 'جارٍ حفظ الرد…';
+  render();
+  try {
+    const {token} = await request('/pilot/staff/' + id, 'POST');
+    const closed = await request(connectionPath(id) + '/inbox/' + turn.id + '/close', 'POST', token, {message});
+    const updated = {...turn, ...closed};
+    item.replaceWith(turnElement(updated, true));
+    const historyItem = [...byId('conversation').children].find(entry => entry.dataset.turnId === turn.id);
+    historyItem?.replaceWith(turnElement(updated));
+    status.textContent = 'حُفظ الرد وأُغلق الطلب.';
+  } catch (error) {
+    item.querySelector('button').disabled = false;
+    status.textContent = error.message === '409'
+      ? 'أُغلق هذا الطلب بالفعل. حدّث صندوق المتابعة لعرض الرد.'
+      : 'تعذّر حفظ الرد. أعد المحاولة.';
   } finally {
     busy = false;
     render();
