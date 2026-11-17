@@ -7,6 +7,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { generateKeyPairSync } from "node:crypto";
 import pg from "pg";
+import { once } from "node:events";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { NabeehJwtIdentity } from "../src/api/jwt-identity.ts";
+import { createNabeehPersistentApi } from "../src/api/persistent-server.ts";
 import { NabeehTenantDb } from "../src/storage/postgres-tenant.ts";
 import { NabeehPgConnections } from "../src/storage/postgres-connections.ts";
 import { PgSingleUseNonceStore } from "../src/storage/postgres-nonces.ts";
@@ -170,6 +174,70 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
           VALUES ($1,'LAYLATY','store-cake',now(),now())`,[ROSE]),
         e=>e?.code==="23505",
       );
+    });
+
+    await t.test("JWT-protected HTTP calls use persistent NABEEH database, not Laylaty sessions",async()=>{
+      const issuer="https://identity.nabeeh.example";
+      const {privateKey:jwtPrivateKey,publicKey:jwtPublicKey}=await generateKeyPair("RS256");
+      const publicJwk={
+        ...await exportJWK(jwtPublicKey),kid:"nabeeh-http-test",alg:"RS256",use:"sig",
+      };
+      const identity=new NabeehJwtIdentity({
+        issuer,audience:"nabeeh-api",keyProvider:createLocalJWKSet({keys:[publicJwk]}),
+      });
+      const api=createNabeehPersistentApi({identity,connections:repo});
+      api.listen(0,"127.0.0.1");
+      await once(api,"listening");
+      const address=api.address();
+      assert.ok(address && typeof address!=="string");
+      const base=`http://127.0.0.1:${address.port}`;
+      async function signedAccess(tenantId,actorId){
+        return new SignJWT({nabeeh_tenant_id:tenantId})
+          .setProtectedHeader({alg:"RS256",kid:"nabeeh-http-test"})
+          .setIssuer(issuer).setAudience("nabeeh-api")
+          .setSubject(actorId).setIssuedAt().setExpirationTime("5m")
+          .sign(jwtPrivateKey);
+      }
+      async function call(method,path,token,body){
+        return fetch(base+path,{
+          method,headers:{
+            ...(token?{Authorization:"Bearer "+token}:{}),
+            ...(body!==undefined?{"Content-Type":"application/json"}:{}),
+          },...(body!==undefined?{body:JSON.stringify(body)}:{}),
+        });
+      }
+      try{
+        const roseAccess=await signedAccess(ROSE,"owner-rose");
+        const cakeAccess=await signedAccess(CAKE,"owner-cake");
+        const viewerAccess=await signedAccess(ROSE,"viewer-rose");
+        let res=await call("GET","/v1/laylaty/connections/store-bouquet",roseAccess);
+        assert.equal(res.status,200);
+        assert.equal((await res.json()).state,"NOT_CONNECTED");
+        res=await call("GET","/v1/laylaty/connections/store-bouquet",null);
+        assert.equal(res.status,401);
+        const fresh={tenantId:ROSE,actorId:"owner-rose",externalStoreId:"store-bouquet"};
+        res=await call("POST","/v1/laylaty/connections",roseAccess,{
+          ...{tenantId:CAKE,actorId:"owner-cake"},
+          externalStoreId:fresh.externalStoreId,installationProof:proof(fresh),
+        });
+        assert.equal(res.status,201);
+        const record=await res.json();
+        assert.equal(record.state,"ACTIVE");
+        assert.equal((await (await call("GET",
+          "/v1/laylaty/connections/store-bouquet",roseAccess)).json()).state,"ACTIVE");
+        const outsider=await call("GET","/v1/laylaty/connections/store-bouquet",cakeAccess);
+        assert.equal((await outsider.json()).state,"NOT_CONNECTED");
+        res=await call("DELETE","/v1/laylaty/connections/store-bouquet",viewerAccess);
+        assert.equal(res.status,403);
+        res=await call("DELETE","/v1/laylaty/connections/store-bouquet",roseAccess);
+        assert.equal(res.status,200);
+        assert.equal((await res.json()).state,"REVOKED");
+        assert.equal((await (await call("GET",
+          "/v1/laylaty/connections/store-bouquet",roseAccess)).json()).state,"REVOKED");
+      }finally{
+        api.closeAllConnections();
+        await new Promise(resolve=>api.close(resolve));
+      }
     });
   },
 );
