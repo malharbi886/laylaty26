@@ -18,12 +18,36 @@ permissions:
 jobs:
   independent-core-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nabeeh_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-disposable-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nabeeh_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "26"
-      - name: Run NABEEH native TypeScript domain tests
+      - name: Install pinned-major PostgreSQL driver (ephemeral CI)
         working-directory: nabeeh
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+      - name: Run domain tests and REAL disposable PostgreSQL RLS tests
+        working-directory: nabeeh
+        env:
+          NABEEH_TEST_POSTGRES: "1"
+          PGHOST: "127.0.0.1"
+          PGPORT: "5432"
+          PGDATABASE: "nabeeh_ci"
+          PGUSER: "postgres"
+          PGPASSWORD: "ci-only-disposable-password"
         run: npm test
