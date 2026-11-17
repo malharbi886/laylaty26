@@ -42,7 +42,7 @@ test("sets transaction-local RLS context before tenant queries and commits",asyn
 });
 test("fails closed for arbitrary IDs without acquiring a DB connection",async()=>{
   const {db,events}=fixture();
-  for(const id of ["tenant-rose","",ROSE+"'; DROP TABLE x",null,CAKE.toUpperCase()]) {
+  for(const id of ["tenant-rose","",ROSE+"'; DROP TABLE x",null,"AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"]) {
     await assert.rejects(db.listStoreConnections(id),TenantStorageDenied);
   }
   assert.equal(events.length,0);
