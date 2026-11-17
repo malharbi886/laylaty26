@@ -78,6 +78,36 @@ final class DemoLaylatyMerchantOnboarding
         return $this->read($requestId,$merchantId);
     }
 
+    /** Read-only admin queue; administrator identity must come from a verified session in production. */
+    public function listForAdmin(string $adminId, ?string $status = null): array
+    {
+        $this->requireAdmin($adminId);
+        if ($status !== null && !in_array($status, ['PENDING', 'APPROVED', 'REJECTED'], true)) {
+            throw new InvalidArgumentException('Invalid application filter');
+        }
+        $result = [];
+        foreach ($this->requests as $request) {
+            if ($status === null || $request['status'] === $status) {
+                $result[] = $this->adminView($request);
+            }
+        }
+        return $result;
+    }
+
+    public function readForAdmin(string $requestId, string $adminId): array
+    {
+        $this->requireAdmin($adminId);
+        $request =& $this->existing($requestId);
+        return $this->adminView($request);
+    }
+
+    private function requireAdmin(string $adminId): void
+    {
+        if (!in_array($adminId, $this->adminIds, true)) {
+            throw new DomainException('Administrator required');
+        }
+    }
+
     public function serviceStatus(string $requestId, string $merchantId, string $code): string
     {
         $request =& $this->owned($requestId,$merchantId);
