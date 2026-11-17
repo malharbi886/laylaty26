@@ -34,7 +34,7 @@ function valid(ctx:PersistentContext):void {
     throw new ConnectorDenied("Invalid connection context");
   }
 }
-async function assertMember(tx:TenantTransaction,ctx:PersistentContext,manage:boolean):Promise<void> {
+async function assertMember(tx:TenantTransaction,ctx:PersistentContext,manage:boolean):Promise<string> {
   const result=await tx.query<{role:string}>(
     "SELECT role FROM nabeeh_memberships WHERE tenant_id=$1 AND user_id=$2 AND active=true",
     [ctx.tenantId,ctx.actorId],
@@ -43,6 +43,27 @@ async function assertMember(tx:TenantTransaction,ctx:PersistentContext,manage:bo
   if (!role || (manage && role!=="owner" && role!=="admin")) {
     throw new ConnectorDenied("Merchant role denied");
   }
+  return role;
+}
+
+type ConversationRow = {
+  id: string;
+  question: string;
+  outcome: "ANSWERED" | "CLARIFY" | "HUMAN_HANDOFF";
+  reply: string;
+  source_version: string | null;
+};
+const turnFields = "id,question,outcome,reply,source_version";
+const handoff = "تعذّر تقديم إجابة موثّقة. سُجّل طلب متابعة لفريق المتجر.";
+const filler = new Set(["كم","بكم","ما","هو","هي","سعر","اسعار","هل","في","عن","عندكم","موجود","موجوده","متوفر","متوفره","توفر","مخزون","كميه","ابي","ابغي","اريد","اعرف","معرفه","لو","سمحت","عندك","من","فضلك","ان","حاليا","حين"]);
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/[\u064B-\u065F\u0670ـ]/g,"")
+    .replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+    .replace(/[^\p{L}\p{N}_-]+/gu," ").trim();
+}
+function significant(text: string): string[] {
+  return normalize(text).split(/\s+/).map(word => word.replace(/^ال(?=.{2})/u,""))
+    .filter(word => word && !filler.has(word));
 }
 
 /**
@@ -93,6 +114,107 @@ export class NabeehPgConnections {
         updatedAtMs: row.source_observed_at.getTime(), sourceVersion: Number(row.source_version),
       };
       return answerFromSnapshot(snapshot, ctx.externalStoreId, sku, "NABEEH_CATALOG_SNAPSHOT");
+    });
+  }
+
+  async conversation(ctx: PersistentContext, inbox = false): Promise<ConversationRow[]> {
+    valid(ctx);
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      const role = await assertMember(tx, ctx, false);
+      if (inbox && role === "viewer") throw new ConnectorDenied("Inbox unavailable");
+      const result = await tx.query<ConversationRow>(
+        "SELECT t.id,t.question,t.outcome,t.reply,t.source_version FROM nabeeh_conversation_turns t " +
+        "JOIN nabeeh_connector_installations c ON (t.tenant_id,t.connection_id)=(c.tenant_id,c.id) " +
+        "WHERE t.tenant_id=$1 AND c.provider='LAYLATY' AND c.external_store_id=$2 " +
+        "AND (($4 AND t.outcome='HUMAN_HANDOFF') OR (NOT $4 AND t.actor_id=$3)) " +
+        "ORDER BY t.created_at DESC, t.id DESC LIMIT 50",
+        [ctx.tenantId, ctx.externalStoreId, ctx.actorId, inbox],
+      );
+      return result.rows;
+    });
+  }
+
+  async ask(ctx: PersistentContext, requestId: string, question: string): Promise<ConversationRow> {
+    valid(ctx);
+    if (typeof requestId !== "string" || !TENANT_UUID.test(requestId) ||
+        typeof question !== "string" || !question.trim() || [...question].length > 500 || question.includes("\0")) {
+      throw new ConnectorDenied("Invalid conversation turn");
+    }
+    question = question.trim();
+    return this.db.withinTenant(ctx.tenantId, async tx => {
+      if (await assertMember(tx, ctx, false) === "viewer") throw new ConnectorDenied("Conversation unavailable");
+      const links = await tx.query<{id: string; allowed: boolean}>(
+        "SELECT id, (status='ACTIVE' AND scopes @> ARRAY['catalog.read','stock.read']::text[]) AS allowed " +
+        "FROM nabeeh_connector_installations WHERE tenant_id=$1 AND provider='LAYLATY' AND external_store_id=$2",
+        [ctx.tenantId, ctx.externalStoreId],
+      );
+      const link = links.rows[0];
+      if (!link) throw new ConnectorDenied("Conversation unavailable");
+      const key = [ctx.tenantId, link.id, ctx.actorId, requestId];
+      const find = async () => {
+        const {rows} = await tx.query<ConversationRow>(
+          "SELECT " + turnFields + " FROM nabeeh_conversation_turns " +
+          "WHERE tenant_id=$1 AND connection_id=$2 AND actor_id=$3 AND request_id=$4", key,
+        );
+        const turn = rows[0];
+        if (turn && turn.question !== question) throw new ConnectorDenied("Request ID already used");
+        return turn;
+      };
+      const existing = await find();
+      if (existing) return existing;
+      if (!link.allowed) throw new ConnectorDenied("Conversation unavailable");
+
+      const words = significant(question);
+      const catalog = await tx.query<{
+        sku:string;name:string;price_halalas:string;stock:string;currency:string;source_observed_at:Date;source_version:string;
+      }>(
+        "SELECT p.sku,p.name,p.price_halalas,p.stock,p.currency,p.source_observed_at,p.source_version " +
+        "FROM nabeeh_catalog_products p JOIN nabeeh_connector_installations c " +
+        "ON (p.tenant_id,p.connection_id)=(c.tenant_id,c.id) " +
+        "WHERE p.tenant_id=$1 AND p.connection_id=$2 AND c.status='ACTIVE' " +
+        "AND c.scopes @> ARRAY['catalog.read','stock.read']::text[] LIMIT 501",
+        [ctx.tenantId, link.id],
+      );
+      const requiresStaff = /(?:^| )(?:ال)?(?:حجز|دفع|استرجاع|ارجاع|فاتوره|طلب|توصيل|الغاء|الغ|اشتر|شراء|موعد)(?: |$)/u.test(normalize(question));
+      const matches = requiresStaff || catalog.rows.length > 500 || !words.length ? [] : catalog.rows.flatMap(row => {
+        const productWords = significant(row.name);
+        const partial = words.every(word => productWords.includes(word));
+        const fullName = partial && productWords.every(word => words.includes(word));
+        const sku = normalize(row.sku);
+        const exactSku = words.includes(sku) && words.every(word => word === sku || productWords.includes(word));
+        const score = exactSku ? 3 : fullName ? 2 : partial ? 1 : 0;
+        return score ? [{row, score}] : [];
+      }).sort((a,b) => b.score-a.score);
+      const best = matches.filter(match => match.score === matches[0].score);
+      let outcome: ConversationRow["outcome"] = "HUMAN_HANDOFF";
+      let reply = handoff;
+      let version: number | null = null;
+      if (best.length > 1) {
+        outcome = "CLARIFY";
+        reply = "أي منتج تقصد؟ " + best.slice(0,5).map(({row}) => row.name + " (" + row.sku + ")").join("، ");
+      } else if (best.length === 1) {
+        const {row} = best[0];
+        const answer = answerFromSnapshot({
+          externalStoreId:ctx.externalStoreId, sku:row.sku, name:row.name, currency:row.currency,
+          priceHalalas:Number(row.price_halalas), stock:Number(row.stock),
+          updatedAtMs:row.source_observed_at.getTime(), sourceVersion:Number(row.source_version),
+        }, ctx.externalStoreId, row.sku, "NABEEH_CATALOG_SNAPSHOT");
+        if (answer.outcome === "ANSWERED") {
+          outcome = answer.outcome;
+          reply = answer.text;
+          version = answer.sourceVersion;
+        }
+      }
+      const saved = await tx.query<ConversationRow>(
+        "INSERT INTO nabeeh_conversation_turns(tenant_id,connection_id,actor_id,request_id,question,outcome,reply,source_version) " +
+        "SELECT $1,$2,$3,$4,$5,$6,$7,$8 FROM nabeeh_connector_installations " +
+        "WHERE tenant_id=$1 AND id=$2 AND status='ACTIVE' AND scopes @> ARRAY['catalog.read','stock.read']::text[] " +
+        "ON CONFLICT (tenant_id,connection_id,actor_id,request_id) DO NOTHING RETURNING " + turnFields,
+        [...key,question,outcome,reply,version],
+      );
+      const turn = saved.rows[0] ?? await find();
+      if (!turn) throw new ConnectorDenied("Conversation unavailable");
+      return turn;
     });
   }
 

@@ -61,8 +61,11 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       const product = req.method === "GET"
         ? /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/products\/([a-zA-Z0-9_-]{1,80})$/.exec(url.pathname)
         : null;
+      const conversation = /^\/v1\/laylaty\/connections\/([a-z0-9][a-z0-9-]{2,79})\/(conversation|inbox)$/.exec(url.pathname);
+      const isConversation = req.method === "GET" || (req.method === "POST" && conversation?.[2] === "conversation")
+        ? conversation : null;
       const isInstall=url.pathname==="/v1/laylaty/connections" && req.method==="POST";
-      if(!product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
+      if(!isConversation && !product && !isInstall && !(id && (req.method==="GET" || req.method==="DELETE"))){
         response(res,404,{error:"NOT_FOUND"});return;
       }
       // JWT identity is provided by NABEEH (separate from Laylaty).
@@ -71,6 +74,18 @@ export function createNabeehPersistentHandler(deps:PersistentApiDeps) {
       catch{throw new NabeehAuthenticationRejected();}
       if(!principal || typeof principal.tenantId!=="string" || typeof principal.actorId!=="string")
         throw new NabeehAuthenticationRejected();
+      if (isConversation) {
+        const [, externalStoreId, resource] = isConversation;
+        const context = {...principal, externalStoreId};
+        if (req.method === "GET") {
+          response(res, 200, {turns: await deps.connections.conversation(context, resource === "inbox")});
+        } else {
+          const {requestId, question} = await json(req);
+          if (typeof requestId !== "string" || typeof question !== "string") throw new InputRejected();
+          response(res, 200, await deps.connections.ask(context, requestId, question));
+        }
+        return;
+      }
       if (product) {
         const [, externalStoreId, sku] = product;
         response(res, 200, await deps.connections.answerProduct({...principal, externalStoreId}, sku));

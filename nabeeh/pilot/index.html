@@ -42,6 +42,22 @@
       <p id="answer" role="status"></p>
       <p id="answer-source" hidden></p>
     </section>
+    <section aria-labelledby="conversation-title">
+      <h2 id="conversation-title">محادثة مع نبيه</h2>
+      <form id="conversation-form">
+        <label for="question">سؤالك عن منتجات المتجر</label>
+        <input id="question" maxlength="500" placeholder="كم سعر باقة الورد؟" required>
+        <button id="send-question" type="submit" disabled>إرسال السؤال</button>
+      </form>
+      <p id="conversation-status" role="status"></p>
+      <ol id="conversation" aria-label="سجل المحادثة"></ol>
+    </section>
+    <section aria-labelledby="inbox-title">
+      <h2 id="inbox-title">صندوق متابعة المتجر</h2>
+      <button id="load-inbox" class="secondary">تحديث طلبات المتابعة</button>
+      <p id="inbox-status" role="status"></p>
+      <ol id="inbox" aria-label="طلبات المتابعة"></ol>
+    </section>
   </main>
 </body>
 </html>

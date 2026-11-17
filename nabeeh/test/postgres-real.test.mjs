@@ -46,7 +46,7 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
     t.after(async()=>{await app.end();await admin.end();});
 
     // All roles and migrations below belong only to the disposable database.
-    for (const file of ["0001_independent_core.sql", "0002_installation_receipts.sql"]) {
+    for (const file of ["0001_independent_core.sql", "0002_installation_receipts.sql", "0003_conversation_turns.sql"]) {
       await admin.query(await readFile(new URL("../database/"+file,import.meta.url),"utf8"));
     }
     await admin.query("CREATE ROLE nabeeh_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS");
@@ -121,6 +121,23 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
       } finally {
         await admin.query("UPDATE nabeeh_connector_installations SET scopes=DEFAULT WHERE id=$1",[ID_CAKE]);
       }
+    });
+    await t.test("conversation persists answers and one follow-up per scoped request",async()=>{
+      const ctx={tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-cake"};
+      const answer=await repo.ask(ctx,"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11","كم سعر الكعكة التجريبية؟");
+      assert.equal(answer.outcome,"ANSWERED");
+      assert.match(answer.reply,/99\.00/);
+      const requestId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa12";
+      const question="أحتاج مساعدة في الإرجاع";
+      const [first,second]=await Promise.all([repo.ask(ctx,requestId,question),repo.ask(ctx,requestId,question)]);
+      assert.equal(first.outcome,"HUMAN_HANDOFF");
+      assert.equal(first.id,second.id);
+      await assert.rejects(repo.ask(ctx,requestId,"سؤال مختلف"),ConnectorDenied);
+      assert.deepEqual((await repo.conversation(ctx,true)).map(turn=>turn.id),[first.id]);
+      assert.equal((await repo.conversation(ctx)).length,2);
+      assert.deepEqual(await repo.conversation({...rose,externalStoreId:"store-cake"},true),[]);
+      await assert.rejects(repo.ask({...ctx,actorId:"owner-rose"},requestId,question),ConnectorDenied);
+      await assert.rejects(repo.conversation({...rose,actorId:"viewer-rose"},true),ConnectorDenied);
     });
     await t.test("verified proof provisions a persistent store link and audit entry",async()=>{
       assert.equal(await repo.status(rose),null);

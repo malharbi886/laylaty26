@@ -17,3 +17,7 @@ button:disabled{opacity:.55;cursor:default}
 #feedback{color:#92203e;margin-bottom:0}
 #feedback:empty{display:none}
 bdi{overflow-wrap:anywhere}
+#conversation-form button{margin-top:.75rem}
+#conversation,#inbox{padding-inline-start:1.5rem}
+#conversation li,#inbox li{overflow-wrap:anywhere;margin-block:.75rem}
+#conversation li p,#inbox li p{margin:.25rem 0}

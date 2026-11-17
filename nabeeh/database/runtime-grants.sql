@@ -8,3 +8,5 @@ GRANT UPDATE (status, revoked_at, updated_at) ON nabeeh_connector_installations 
 GRANT INSERT ON nabeeh_audit_events, nabeeh_installation_nonces, nabeeh_installation_receipts TO nabeeh_runtime;
 GRANT SELECT (nonce_digest) ON nabeeh_installation_nonces TO nabeeh_runtime;
 GRANT SELECT ON nabeeh_installation_receipts TO nabeeh_runtime;
+
+GRANT SELECT, INSERT ON nabeeh_conversation_turns TO nabeeh_runtime;

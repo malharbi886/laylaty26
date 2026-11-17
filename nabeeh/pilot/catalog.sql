@@ -8,6 +8,7 @@ BEGIN
          clock_timestamp() - fixture.age
   FROM (VALUES
     ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'store-rose', 'featured-01', 'باقة ورد', 15950, 4, interval '0'),
+    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'store-rose', 'rose-white', 'باقة بيضاء', 12900, 3, interval '0'),
     ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'store-cake', 'featured-01', 'كيكة الفانيلا', 9900, 0, interval '0'),
     ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'store-rose', 'stale-01', 'باقة قديمة', 3900, 2, interval '1 hour'),
     ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'store-cake', 'stale-01', 'كيكة قديمة', 2900, 2, interval '1 hour')

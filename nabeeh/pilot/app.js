@@ -16,6 +16,9 @@ const statuses = {
 };
 let connection = null;
 let busy = false;
+let pendingTurn;
+const question = byId('question');
+const connectionPath = id => '/v1/laylaty/connections/' + id;
 
 function render() {
   const canConnect = connection?.state === 'NOT_CONNECTED';
@@ -33,6 +36,9 @@ function render() {
   consent.disabled = busy;
   byId('ask').disabled = busy || connection?.state !== 'CONNECTED';
   sku.disabled = busy;
+  question.disabled = busy || connection?.state !== 'CONNECTED';
+  byId('send-question').disabled = question.disabled;
+  byId('load-inbox').disabled = busy;
 }
 
 async function request(path, method, token, body) {
@@ -70,6 +76,12 @@ async function update(action) {
       connection = await request(path + '/' + id, 'GET', token);
     }
     consent.checked = false;
+    try {
+      const history = await request(connectionPath(id) + '/conversation', 'GET', token);
+      showTurns('conversation', history.turns);
+    } catch {
+      byId('conversation-status').textContent = 'تعذّر تحميل سجل المحادثة.';
+    }
   } catch (error) {
     connection = null;
     byId('feedback').textContent = error.message === '409'
@@ -83,6 +95,12 @@ async function update(action) {
 
 store.addEventListener('change', () => {
   connection = null;
+  pendingTurn = undefined;
+  question.value = '';
+  for (const id of ['conversation', 'inbox']) {
+    byId(id).replaceChildren();
+    byId(id + '-status').textContent = '';
+  }
   consent.checked = false;
   update('status');
 });
@@ -117,4 +135,70 @@ byId('product-form').addEventListener('submit', async event => {
     render();
   }
 });
+function turnElement(turn) {
+  const item = document.createElement('li');
+  item.dataset.turnId = turn.id;
+  for (const text of [turn.question, turn.reply]) {
+    const p = document.createElement('p');
+    p.textContent = text;
+    item.append(p);
+  }
+  if (turn.outcome === 'HUMAN_HANDOFF' || turn.source_version) {
+    const detail = document.createElement('p');
+    detail.textContent = turn.outcome === 'HUMAN_HANDOFF'
+      ? 'رقم المتابعة ' : 'المصدر: كتالوج نبيه التجريبي، الإصدار ';
+    const value = document.createElement('bdi');
+    value.textContent = turn.outcome === 'HUMAN_HANDOFF' ? turn.id : turn.source_version;
+    detail.append(value);
+    item.append(detail);
+  }
+  return item;
+}
+
+function showTurns(id, turns) {
+  byId(id).replaceChildren(...turns.map(turnElement));
+  byId(id + '-status').textContent = turns.length ? '' :
+    id === 'inbox' ? 'لا توجد طلبات متابعة لهذا المتجر.' : 'لا توجد رسائل لهذا المتجر بعد.';
+}
+
+async function runConversation(inbox) {
+  if (busy || (!inbox && connection?.state !== 'CONNECTED')) return;
+  const id = store.value;
+  const draft = question.value.trim();
+  if (!inbox && !draft) return;
+  if (!inbox && pendingTurn?.question !== draft) {
+    pendingTurn = {requestId: crypto.randomUUID(), question: draft};
+  }
+  const status = byId(inbox ? 'inbox-status' : 'conversation-status');
+  busy = true;
+  status.textContent = 'جارٍ التحميل…';
+  render();
+  try {
+    const {token} = await request('/pilot/session/' + id, 'POST');
+    if (inbox) {
+      const result = await request(connectionPath(id) + '/inbox', 'GET', token);
+      showTurns('inbox', result.turns);
+    } else {
+      const turn = await request(connectionPath(id) + '/conversation', 'POST', token, pendingTurn);
+      const history = byId('conversation');
+      if (![...history.children].some(item => item.dataset.turnId === turn.id)) {
+        history.prepend(turnElement(turn));
+      }
+      pendingTurn = undefined;
+      question.value = '';
+      status.textContent = 'وصل رد نبيه.';
+    }
+  } catch {
+    status.textContent = 'تعذّر إكمال الطلب. يمكنك إعادة المحاولة.';
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+byId('conversation-form').addEventListener('submit', event => {
+  event.preventDefault();
+  runConversation(false);
+});
+byId('load-inbox').addEventListener('click', () => runConversation(true));
 update('status');

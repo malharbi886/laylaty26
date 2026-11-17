@@ -1,6 +1,7 @@
 """Browser checks for a fresh npm run pilot session."""
 import os
 import sys
+import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -41,8 +42,22 @@ with sync_playwright() as playwright:
     ask("stale-01").to_contain_text("يُرجى مراجعة فريق المتجر")
     expect(page.locator("#answer-source")).to_be_hidden()
     ask("missing-01").to_contain_text("يُرجى مراجعة فريق المتجر")
+    def chat(text):
+        page.locator("#question").fill(text)
+        page.locator("#send-question").click()
+        return page.locator("#conversation li").first
+
+    expect(chat("كم سعر باقة الورد؟")).to_contain_text("159.50")
+    expect(chat("هل عندكم باقة؟")).to_contain_text("أي منتج تقصد؟")
+    follow_up = chat("أحتاج مساعدة في الإرجاع")
+    expect(follow_up).to_contain_text("رقم المتابعة")
+    ticket = follow_up.locator("bdi").inner_text()
+    assert re.fullmatch("[a-f0-9-]{36}", ticket)
+    page.locator("#load-inbox").click()
+    expect(page.locator("#inbox")).to_contain_text(ticket)
     page.reload()
     expect(page.locator("#connection-id")).to_have_text(first)
+    expect(page.locator("#conversation")).to_contain_text(ticket)
 
     with page.expect_response(lambda r: r.url.endswith("/pilot/session/store-cake")) as session:
         store.select_option("store-cake")
@@ -55,12 +70,16 @@ with sync_playwright() as playwright:
     assert page.request.get(product_url, headers={"Authorization": "Bearer " + token}).status == 403
     assert page.request.get(product_url).status == 401
     expect(page.locator("#answer")).to_be_empty()
+    assert page.request.get(rose + "/inbox", headers={"Authorization": "Bearer " + token}).json()["turns"] == []
+    page.locator("#load-inbox").click()
+    expect(page.locator("#inbox-status")).to_contain_text("لا توجد طلبات")
 
     page.locator("#consent").check()
     page.locator("#connect").click()
     expect(state).to_have_text("متصل")
     second = page.locator("#connection-id").inner_text()
     assert second and second != first
+    expect(chat("هل كيكة الفانيلا متوفرة؟")).to_contain_text("99.00")
     ask().to_contain_text("99.00")
     expect(page.locator("#answer")).to_contain_text("المنتج غير متوفر")
 
@@ -78,4 +97,4 @@ with sync_playwright() as playwright:
     expect(page.locator("#connection-id")).to_have_text(second)
     assert not errors, errors
     browser.close()
-print("Pilot passed: consent, two isolated tenants, persisted links and revocation, and product scope, stock, freshness and isolation.")
+print("Pilot passed: consent, two isolated tenants, persisted links and revocation, product evidence, Arabic conversation, clarification and isolated follow-up.")

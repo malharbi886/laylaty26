@@ -71,7 +71,7 @@ try {
       await delay(500);
     }
   }
-  for (const file of ['0001_independent_core.sql', '0002_installation_receipts.sql']) {
+  for (const file of ['0001_independent_core.sql', '0002_installation_receipts.sql', '0003_conversation_turns.sql']) {
     await admin.query(await readFile(new URL('../database/' + file, import.meta.url), 'utf8'));
   }
   await admin.query('CREATE ROLE nabeeh_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS');
