@@ -94,6 +94,10 @@ if ($role==='merchant' && !$activeMerchant && ($_SERVER['REQUEST_METHOD'] ?? '')
     $html=str_replace('لا يتصل هذا النموذج بقاعدة بيانات ليلتي، ولا يرفع المستندات، ولا ينشئ طلبًا حقيقيًا. زر الإرسال الأخير يعرض تأكيد معاينة فقط.',
       'يُحفظ اسم المتجر والخدمات المختارة فقط داخل ملف تجريبي على جهازك. لا تُرفع المستندات ولا تُخزَّن بيانات التواصل، ولا يُرسَل شيء إلى منصة ليلتي الفعلية.', $html);
     $html=str_replace('معاينة إرسال الطلب','إرسال الطلب التجريبي المحلي',$html);
+    if ($flash) {
+        $notification='<p role="status" style="color:#681B3B;font-weight:700;border:1px solid #B58A4C;padding:12px;border-radius:12px">'.h($flash).'</p>';
+        $html=str_replace('<form id="application"', $notification.'<form id="application"', $html);
+    }
     echo $html;
     exit;
 }
