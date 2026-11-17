@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, sign } from "node:crypto";
 import {
   LaylatyInstallProofVerifier, DemoMemoryNonceStore, ProofRejected,
   issueSyntheticLaylatyProof,
@@ -49,6 +49,17 @@ test("rejects body or signature tampering", async () => {
   const corrupt=sig.slice(0,-1)+(sig.at(-1)==="A"?"B":"A");
   await assert.rejects(verifier().verifyOnce([prefix,payload,corrupt].join("."),context),ProofRejected);
 });
+test("rejects signed approval when NABEEH service was not separately activated", async () => {
+  const [prefix, payload] = issue().split(".");
+  const claim = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  claim.service_enabled = false;
+  const replacement = Buffer.from(JSON.stringify(claim)).toString("base64url");
+  const signature = sign(null, Buffer.from(prefix + "." + replacement), privateKey).toString("base64url");
+  await assert.rejects(verifier().verifyOnce(
+    [prefix, replacement, signature].join("."), context,
+  ), ProofRejected);
+});
+
 test("rejects wrong issuer key even when signed correctly", async () => {
   const keys=generateKeyPairSync("ed25519");
   const stranger=issueSyntheticLaylatyProof({privateKey:keys.privateKey,...context,nowSeconds:now});
