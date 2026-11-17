@@ -119,6 +119,12 @@ CREATE POLICY nabeeh_products_tenant ON nabeeh_catalog_products
 CREATE POLICY nabeeh_audit_tenant ON nabeeh_audit_events
   FOR SELECT USING (tenant_id = NULLIF(current_setting('nabeeh.tenant_id', TRUE), '')::UUID);
 
+-- Audit appends are scoped to the verified tenant; no tenant UPDATE/DELETE policy.
+CREATE POLICY nabeeh_audit_insert ON nabeeh_audit_events
+  FOR INSERT WITH CHECK (
+    tenant_id = NULLIF(current_setting('nabeeh.tenant_id', TRUE), '')::UUID
+  );
+
 -- Data modifications, security tables, and audit writes must only use approved
 -- dedicated service transactions; do not grant direct tenant write access.
 -- PostgreSQL RLS is defense in depth, not a replacement for membership RBAC.
