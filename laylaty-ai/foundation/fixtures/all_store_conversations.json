@@ -1,0 +1,1063 @@
+{
+  "schema_version": 1,
+  "classification": "SYNTHETIC_TEST_DATA_ONLY",
+  "retention": "KEEP_UNTIL_USER_EXPLICITLY_REQUESTS_DELETION",
+  "notes": "17 standalone fictional customer-agent dialogues for all currently specified Laylaty categories. Not actual messages. All prices in SAR fictional, no real availability or bookings. Prices are test assumptions only; live quotes require approved store data.",
+  "scenario_date": "2026-11-17",
+  "scenarios": [
+    {
+      "scenario_id": "demo-category-01",
+      "slug": "wedding-halls",
+      "category": "قاعات وقصور الأفراح",
+      "business": {
+        "name": "قاعة القمر التجريبية",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "نور",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "أحمد",
+        "interest": "زواج",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 18500,
+        "extra_sar": 2000,
+        "total_sar": 20500,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبغى قاعة لزواج 300 ضيف يوم 15 ديسمبر 2026، وش عندكم؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "الباقة الذهبية تستوعب حتى 350 ضيفًا، وتناسب طلبك لـ300 ضيف. سعرها التجريبي الثابت 18,500 ريال، مع قاعة 6 ساعات وتنسيق طاولات وبوفيه ومشرفة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضف ركن القهوة بـ2,000 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "ركن القهوة 2,000 ريال؛ يصبح الإجمالي التجريبي 20,500 ريال. عدد الضيوف في الطلب 300، ولا يعني حد الباقة 350 أن الطلب لـ350."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبغى أؤكد الحجز."
+        },
+        {
+          "speaker": "ai",
+          "text": "أستطيع تسجيل طلب مراجعة فقط. لا يوجد تحقق مباشر من توفر الموعد ولا حجز مؤكد أو دفع. أحوّلك لموظف الحجوزات."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-02",
+      "slug": "event-planning",
+      "category": "تنظيم وتنسيق المناسبات",
+      "business": {
+        "name": "تنظيم لمسة ليلة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "ليان",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "سارة",
+        "interest": "تنظيم حفل",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 9500,
+        "extra_sar": 1500,
+        "total_sar": 11000,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "عندي حفل تخرج لـ100 شخص؛ كم تكلفة التنظيم؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "تنظيم مناسبة واحدة لـ100 ضيف في مثالنا التجريبي 9,500 ريال، ويشمل خطة العمل وجدولة الموردين والإشراف يوم الحفل."
+        },
+        {
+          "speaker": "customer",
+          "text": "أحتاج كذلك موظف استقبال إضافي بسعر 1,500 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "التكلفة التجريبية 9,500 + 1,500 = 11,000 ريال. الموظف الإضافي مشمول في هذا الحساب فقط."
+        },
+        {
+          "speaker": "customer",
+          "text": "ممكن تثبتون التاريخ؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "أسجّل طلب عرض ومراجعة التاريخ، ولا أؤكد توفر الفريق قبل مراجعة الموظف."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-03",
+      "slug": "kosha-decor",
+      "category": "الكوش والديكور",
+      "business": {
+        "name": "ديكور هالة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "هالة",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "ريم",
+        "interest": "كوشة",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 6800,
+        "extra_sar": 1200,
+        "total_sar": 8000,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبغى كوشة بسيطة لملكة في صالة صغيرة."
+        },
+        {
+          "speaker": "ai",
+          "text": "كوشة الملكة التجريبية 6,800 ريال، وتشمل الخلفية والمنصة والتركيب والفك."
+        },
+        {
+          "speaker": "customer",
+          "text": "وممر ورود صناعية بسعر 1,200 ريال؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "نعم، بحسب القائمة الوهمية الممر 1,200 ريال والإجمالي 8,000 ريال. نوع الورود صناعي وليس طبيعيًا."
+        },
+        {
+          "speaker": "customer",
+          "text": "احجزي التركيب لي."
+        },
+        {
+          "speaker": "ai",
+          "text": "أرفع طلب تنفيذ لمراجعة موعد الصالة والمقاسات أولًا؛ لا يوجد حجز فعلي."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-04",
+      "slug": "flowers",
+      "category": "الورود",
+      "business": {
+        "name": "زهور المساء التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "ورد",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "نورة",
+        "interest": "تنسيق ورد",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 2160,
+        "extra_sar": 450,
+        "total_sar": 2610,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أحتاج ورد طبيعي لـ12 طاولة، كم السعر؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "سعر تنسيق الطاولة الطبيعي في القائمة التجريبية 180 ريال، و12 طاولة = 2,160 ريال."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضيف باقة عروس بـ450 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "باقة العروس 450 ريال؛ الإجمالي التجريبي 2,610 ريال لـ12 طاولة وباقة واحدة."
+        },
+        {
+          "speaker": "customer",
+          "text": "تأكدين من التوصيل؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "التوصيل غير مسعّر في بيانات التجربة؛ أحوّل الطلب لموظف ليؤكد المدينة والتكلفة قبل اعتماد العرض."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-05",
+      "slug": "photo-video",
+      "category": "التصوير والفيديو",
+      "business": {
+        "name": "عدسة ليلة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "عدسة",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "فهد",
+        "interest": "تصوير مناسبة",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 4200,
+        "extra_sar": 800,
+        "total_sar": 5000,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "عندي حفل وأبغى مصور فيديو وصور لمدة 4 ساعات."
+        },
+        {
+          "speaker": "ai",
+          "text": "باقة تصوير المناسبة التجريبية لـ4 ساعات بسعر 4,200 ريال، وتشمل تصوير صور وفيديو وتسليم ملفات رقمية."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضيف ألبوم مطبوع سعره 800 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 5,000 ريال، منها 800 ريال للألبوم. موعد التسليم يحتاج تأكيدًا من الفريق."
+        },
+        {
+          "speaker": "customer",
+          "text": "هل تم حجز المصور؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "لا، هذا عرض محاكاة فقط؛ أرسل طلب تحقق من توفر المصور."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-06",
+      "slug": "dresses",
+      "category": "فساتين الزفاف والسهرات",
+      "business": {
+        "name": "فساتين ليلة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "لمى",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "منال",
+        "interest": "فستان",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 2800,
+        "extra_sar": 300,
+        "total_sar": 3100,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبحث عن فستان سهرة للإيجار لمناسبة يوم 15 ديسمبر."
+        },
+        {
+          "speaker": "ai",
+          "text": "إيجار فستان السهرة التجريبي 2,800 ريال للقطعة، بحسب توفر المقاس والموديل."
+        },
+        {
+          "speaker": "customer",
+          "text": "وتعديل طول الفستان بـ300 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 3,100 ريال. لا يمكن ضمان المقاس أو توفر الفستان دون فحص المخزون."
+        },
+        {
+          "speaker": "customer",
+          "text": "احجزوه باسمي."
+        },
+        {
+          "speaker": "ai",
+          "text": "أسجّل طلب قياس وتجربة؛ لا أسجل حجز إيجار مؤكد قبل موافقة المتجر."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-07",
+      "slug": "makeup-artists",
+      "category": "التجميل والمكياج",
+      "business": {
+        "name": "خبيرة ميك أب لُجين التجريبية",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "لُجين",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "شهد",
+        "interest": "مكياج عروس",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 1500,
+        "extra_sar": 350,
+        "total_sar": 1850,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "كم سعر مكياج العروس؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "سعر جلسة مكياج العروس في القائمة الوهمية 1,500 ريال، داخل الاستوديو."
+        },
+        {
+          "speaker": "customer",
+          "text": "هل فيه تجربة مكياج بـ350 ريال؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "نعم، في التجربة جلسة التجربة 350 ريال، والمجموع 1,850 ريال للجلسة الأساسية والتجربة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبغى الموعد الساعة 5 مساء."
+        },
+        {
+          "speaker": "ai",
+          "text": "أرسل طلب موعد الساعة 5 مساءً، وأنتظر تأكيد خبيرة التجميل؛ التوفر غير متصل."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-08",
+      "slug": "cakes-desserts",
+      "category": "الحلويات والكيك",
+      "business": {
+        "name": "كيك فرحة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "حلا",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "عبدالله",
+        "interest": "كيك مناسبة",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 1350,
+        "extra_sar": 150,
+        "total_sar": 1500,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبغى كيكة ثلاث طبقات تكفي 120 شخص."
+        },
+        {
+          "speaker": "ai",
+          "text": "الكيكة التجريبية لعدد 120 حصة سعرها 1,350 ريال، بنكهة واحدة وزينة بسيطة."
+        },
+        {
+          "speaker": "customer",
+          "text": "كم التوصيل إذا كان بـ150 ريال؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "بحسب بياناتنا الوهمية: 1,350 للكيكة + 150 للتوصيل = 1,500 ريال، لـ120 حصة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أرسل الطلب للمخبز."
+        },
+        {
+          "speaker": "ai",
+          "text": "أجهز طلب مراجعة النكهة والموعد؛ لا يوجد طلب شراء مؤكد."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-09",
+      "slug": "coffee-hospitality",
+      "category": "الضيافة والقهوة",
+      "business": {
+        "name": "ضيافة هيل التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "هيل",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "خالد",
+        "interest": "خدمة قهوة",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 3200,
+        "extra_sar": 500,
+        "total_sar": 3700,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "عندي مناسبة فيها 200 ضيف وأحتاج قهوة عربية."
+        },
+        {
+          "speaker": "ai",
+          "text": "سعر الضيافة الافتراضي 16 ريالًا للضيف؛ 200 ضيف = 3,200 ريال، وتشمل القهوة والتمر."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبغى ضيافة شاي إضافية بـ500 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "إجمالي المثال 3,700 ريال لـ200 ضيف مع إضافة الشاي، بدون أي تعديل لعدد الضيوف."
+        },
+        {
+          "speaker": "customer",
+          "text": "متى يجي الفريق؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "نحتاج موقع المناسبة والوقت لتأكيد التوفر؛ يمكنني تسجيل طلب متابعة فقط."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-10",
+      "slug": "catering",
+      "category": "البوفيهات والطعام",
+      "business": {
+        "name": "بوفيه مذاق التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "مذاق",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "بدر",
+        "interest": "بوفيه",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 11400,
+        "extra_sar": 1200,
+        "total_sar": 12600,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أحتاج بوفيه لـ120 ضيفًا. كم للشخص؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "السعر التجريبي 95 ريالًا للشخص؛ 120 ضيفًا = 11,400 ريال للأطعمة المحددة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضف خدمة تقديم بـ1,200 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 12,600 ريال لـ120 ضيفًا مع خدمة التقديم، دون أي تكاليف إضافية مفترضة."
+        },
+        {
+          "speaker": "customer",
+          "text": "ثبت الطلب."
+        },
+        {
+          "speaker": "ai",
+          "text": "أرفع طلب عرض لمراجعة القائمة الغذائية والحساسيات والتاريخ، دون تأكيد تنفيذ."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-11",
+      "slug": "invitations",
+      "category": "الدعوات والطباعة",
+      "business": {
+        "name": "دعوات أثر التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "أثر",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "دانة",
+        "interest": "دعوات",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 2400,
+        "extra_sar": 350,
+        "total_sar": 2750,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبغى 200 بطاقة دعوة ورقية، كم تكلف؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "بطاقة الدعوة الوهمية 12 ريالًا، إذًا 200 بطاقة = 2,400 ريال."
+        },
+        {
+          "speaker": "customer",
+          "text": "وأحتاج تصميمًا خاصًا بـ350 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 2,750 ريال لـ200 بطاقة وتصميم واحد. مدة الطباعة غير معتمدة بعد."
+        },
+        {
+          "speaker": "customer",
+          "text": "ابدؤوا الطباعة."
+        },
+        {
+          "speaker": "ai",
+          "text": "لن يبدأ الإنتاج قبل موافقة العميل على التصميم وتأكيد المتجر؛ أسجّل طلب مراجعة فقط."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-12",
+      "slug": "party-rentals",
+      "category": "تأجير مستلزمات الحفلات",
+      "business": {
+        "name": "تأجير تفاصيل التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "تفاصيل",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "ماجد",
+        "interest": "تأجير معدات",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 2500,
+        "extra_sar": 1000,
+        "total_sar": 3500,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أحتاج 100 كرسي للحفل."
+        },
+        {
+          "speaker": "ai",
+          "text": "سعر تأجير الكرسي التجريبي 25 ريالًا؛ 100 كرسي = 2,500 ريال لفترة إيجار واحدة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضيف 10 طاولات بسعر 100 ريال للطاولة."
+        },
+        {
+          "speaker": "ai",
+          "text": "10 طاولات = 1,000 ريال؛ الإجمالي التجريبي 3,500 ريال لـ100 كرسي و10 طاولات. النقل غير محسوب."
+        },
+        {
+          "speaker": "customer",
+          "text": "أكدوا الكمية."
+        },
+        {
+          "speaker": "ai",
+          "text": "تأكيد المخزون والتوصيل يحتاج مراجعة المتجر؛ أُنشئ طلب استفسار فقط."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-13",
+      "slug": "sound-light",
+      "category": "الصوتيات والإضاءة",
+      "business": {
+        "name": "إضاءة نبض التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "نبض",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "ياسر",
+        "interest": "صوت وإضاءة",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 3500,
+        "extra_sar": 800,
+        "total_sar": 4300,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "عندي حفل داخلي وأحتاج نظام صوت وإضاءة لمدة 5 ساعات."
+        },
+        {
+          "speaker": "ai",
+          "text": "باقة الصوت والإضاءة التجريبية لمدة 5 ساعات سعرها 3,500 ريال، وتشمل التشغيل الأساسي."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضف شاشة عرض بـ800 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 4,300 ريال لخمس ساعات مع شاشة واحدة. يلزم فحص الموقع والتوصيلات."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبي فريق التركيب يجي بدري."
+        },
+        {
+          "speaker": "ai",
+          "text": "أسجّل طلب معاينة وتركيب مبكر ليحدده الفريق؛ لا أؤكد موعد الزيارة."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-14",
+      "slug": "entertainment",
+      "category": "الترفيه والزفات",
+      "business": {
+        "name": "زفات ليالي التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "ليالي",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "هند",
+        "interest": "زفة",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 2800,
+        "extra_sar": 400,
+        "total_sar": 3200,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبغى زفة عروس، كم السعر؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "الزفة التجريبية الأساسية بسعر 2,800 ريال وتشمل ملفًا صوتيًا جاهزًا وفق قائمة التجربة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبغى تخصيص باسم العروس بـ400 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 3,200 ريال لزفة واحدة مع تخصيص واحد. التسليم يحتاج اعتماد تفاصيل الاسم."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبيها يوم 15 ديسمبر."
+        },
+        {
+          "speaker": "ai",
+          "text": "أجهز طلبًا لمراجعة موعد التسليم وحقوق استخدام المحتوى قبل الاعتماد."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-15",
+      "slug": "wedding-cars",
+      "category": "سيارات الزفاف والنقل",
+      "business": {
+        "name": "سيارات بهجة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "بهجة",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "سلمان",
+        "interest": "سيارة زفاف",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 1800,
+        "extra_sar": 250,
+        "total_sar": 2050,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أحتاج سيارة فاخرة للزفاف مع سائق لمدة 4 ساعات."
+        },
+        {
+          "speaker": "ai",
+          "text": "سعر السيارة التجريبي مع سائق لمدة 4 ساعات هو 1,800 ريال، ضمن نطاق خدمة افتراضي."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضف تزيين السيارة بـ250 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 2,050 ريال، مع التزيين. توفر السيارة وموقع الخدمة يتطلبان تأكيدًا."
+        },
+        {
+          "speaker": "customer",
+          "text": "خلاص احجزها."
+        },
+        {
+          "speaker": "ai",
+          "text": "أرفع طلب مراجعة للسائق والموعد؛ الحجز غير مؤكد."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-16",
+      "slug": "women-salons",
+      "category": "صوالين التجميل النسائية",
+      "business": {
+        "name": "صالون سحر التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "سحر",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "غادة",
+        "interest": "صالون نسائي",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 450,
+        "extra_sar": 550,
+        "total_sar": 1000,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أبغى تسريحة شعر ومكياج ضيفة لنفسي."
+        },
+        {
+          "speaker": "ai",
+          "text": "سعر التسريحة التجريبي 450 ريال لجلسة واحدة داخل الصالون."
+        },
+        {
+          "speaker": "customer",
+          "text": "والمكياج بـ550 ريال؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "نعم، مكياج الضيفة 550 ريال والإجمالي التجريبي 1,000 ريال لتسريحة واحدة ومكياج واحد."
+        },
+        {
+          "speaker": "customer",
+          "text": "أبي الساعة 3 العصر."
+        },
+        {
+          "speaker": "ai",
+          "text": "أسجل طلب موعد الساعة 3؛ لا أؤكد الحجز دون الرجوع إلى جدول الصالون."
+        }
+      ]
+    },
+    {
+      "scenario_id": "demo-category-17",
+      "slug": "men-barbers",
+      "category": "صوالين الحلاقة الرجالية",
+      "business": {
+        "name": "حلاقة هيبة التجريبي",
+        "is_fictional": true
+      },
+      "agent": {
+        "name": "هيبة",
+        "role": "AI customer service",
+        "permissions": [
+          "answer_approved_demo_data",
+          "create_review_request"
+        ],
+        "cannot": [
+          "confirm_bookings",
+          "collect_payment",
+          "invent_availability"
+        ]
+      },
+      "customer": {
+        "name": "راشد",
+        "interest": "صالون رجالي",
+        "is_fictional": true
+      },
+      "quote": {
+        "base_sar": 250,
+        "extra_sar": 100,
+        "total_sar": 350,
+        "currency": "SAR",
+        "source": "SYNTHETIC_FIXTURE_ONLY",
+        "paid": false,
+        "confirmed": false
+      },
+      "conversation": [
+        {
+          "speaker": "customer",
+          "text": "أحتاج تجهيز عريس، وش الأسعار؟"
+        },
+        {
+          "speaker": "ai",
+          "text": "باقة حلاقة وتجهيز العريس التجريبية بـ250 ريال لجلسة واحدة."
+        },
+        {
+          "speaker": "customer",
+          "text": "أضف عناية بالبشرة بـ100 ريال."
+        },
+        {
+          "speaker": "ai",
+          "text": "الإجمالي التجريبي 350 ريال لجلسة واحدة مع العناية، ولا توجد رسوم أخرى في المثال."
+        },
+        {
+          "speaker": "customer",
+          "text": "احجز لي عصر الخميس."
+        },
+        {
+          "speaker": "ai",
+          "text": "أحتاج تحديد تاريخ الخميس المقصود أولًا، ثم أرسل طلب موعد للموظف دون تأكيد توفر."
+        }
+      ]
+    }
+  ]
+}
