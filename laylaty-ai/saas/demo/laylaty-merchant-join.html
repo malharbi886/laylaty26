@@ -165,7 +165,23 @@ next.addEventListener('click',()=>{
   if(page===0 && selected().length===0){errors.textContent='اختر خدمة واحدة على الأقل.';return;}
   if(page===1 && !validDetails())return;
   if(page===2 && !validDocuments())return;
-  if(page===3){errors.textContent='اكتملت معاينة النموذج بنجاح. لم يُرسَل أي طلب إلى إدارة ليلتي.';return;}
+  if(page===3){
+    if(form.dataset.demoServer==='yes'){
+      selected().forEach(code=>{
+        const field=document.createElement('input');
+        field.type='hidden';field.name='services[]';field.value=code;
+        form.append(field);
+      });
+      form.querySelectorAll('input[name="services"]').forEach(input=>{input.disabled=true;});
+      ['contact','email','phone','activity','city','registration','identity'].forEach(name=>{
+        if(form.elements[name]) form.elements[name].disabled=true;
+      });
+      form.submit();
+      return;
+    }
+    errors.textContent='اكتملت معاينة النموذج بنجاح. لم يُرسَل أي طلب إلى إدارة ليلتي.';
+    return;
+  }
   if(page===2)review();
   show(page+1);
 });
