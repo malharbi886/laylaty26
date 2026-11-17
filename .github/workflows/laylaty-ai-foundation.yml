@@ -40,3 +40,4 @@ jobs:
           php laylaty-ai/foundation/tests/quote_accuracy_test.php
           php laylaty-ai/foundation/tests/all_store_conversations_test.php
           php laylaty-ai/saas/tests/saas_tenant_test.php
+          php laylaty-ai/saas/tests/demo_conversation_workspace_test.php
