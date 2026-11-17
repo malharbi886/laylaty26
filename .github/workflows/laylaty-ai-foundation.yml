@@ -1,0 +1,34 @@
+name: Laylaty AI Foundation Tests
+
+on:
+  push:
+    branches:
+      - feature/laylaty-ai-secure-foundation
+    paths:
+      - 'laylaty-ai/foundation/**'
+      - '.github/workflows/laylaty-ai-foundation.yml'
+  pull_request:
+    paths:
+      - 'laylaty-ai/foundation/**'
+      - '.github/workflows/laylaty-ai-foundation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  php-security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP CLI
+        run: php -v
+      - name: Lint independent security foundation
+        run: |
+          find laylaty-ai/foundation/src laylaty-ai/foundation/tests -type f -name '*.php' -print0 |
+          xargs -0 -n1 php -l
+      - name: Run security foundation tests
+        run: |
+          php laylaty-ai/foundation/tests/security_test.php
+          php laylaty-ai/foundation/tests/extended_security_test.php
+          php laylaty-ai/foundation/tests/conversation_state_test.php
