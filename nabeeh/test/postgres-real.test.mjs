@@ -1,0 +1,175 @@
+/**
+ * REAL PostgreSQL integration tests. Test runner bootstraps an EPHEMERAL
+ * CI-ONLY database (NABEEH_TEST_POSTGRES=1); never invoke against Laylaty.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { generateKeyPairSync } from "node:crypto";
+import pg from "pg";
+import { NabeehTenantDb } from "../src/storage/postgres-tenant.ts";
+import { NabeehPgConnections } from "../src/storage/postgres-connections.ts";
+import { PgSingleUseNonceStore } from "../src/storage/postgres-nonces.ts";
+import {
+  LaylatyInstallProofVerifier,
+  issueSyntheticLaylatyProof,
+  ProofRejected,
+} from "../src/core/installation-proof.ts";
+import { ConnectorDenied } from "../src/core/connectors.ts";
+
+const ROSE="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const CAKE="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const ID_ROSE="cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const ID_CAKE="dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+test("REAL isolated PostgreSQL tenant storage and signed one-click installation",
+  {skip:process.env.NABEEH_TEST_POSTGRES!=="1"},
+  async t=>{
+    // Requires an isolated CI database. A real live hostname is explicitly rejected.
+    if(process.env.PGHOST!=="127.0.0.1" || process.env.PGDATABASE!=="nabeeh_ci") {
+      throw new Error("Only disposable local nabeeh_ci databases are accepted");
+    }
+    const admin=new pg.Pool({
+      host:process.env.PGHOST,port:Number(process.env.PGPORT??5432),
+      database:process.env.PGDATABASE,user:"postgres",
+      password:process.env.PGPASSWORD,
+    });
+    const app=new pg.Pool({
+      host:process.env.PGHOST,port:Number(process.env.PGPORT??5432),
+      database:process.env.PGDATABASE,user:"nabeeh_ci_app",
+      password:"temporary-ci-app-only",
+    });
+    t.after(async()=>{await app.end();await admin.end();});
+
+    const schema=await readFile(new URL("../database/0001_independent_core.sql",import.meta.url),"utf8");
+    // Only disposable Github CI PostgreSQL is migrated (not Laylaty, not staging).
+    await admin.query(schema);
+    await admin.query(`CREATE ROLE nabeeh_ci_app LOGIN PASSWORD 'temporary-ci-app-only'`);
+    await admin.query(`GRANT CONNECT ON DATABASE nabeeh_ci TO nabeeh_ci_app`);
+    await admin.query(`GRANT USAGE ON SCHEMA public TO nabeeh_ci_app`);
+    await admin.query(`GRANT SELECT ON nabeeh_organizations,nabeeh_memberships,nabeeh_catalog_products TO nabeeh_ci_app`);
+    await admin.query(`GRANT SELECT,INSERT ON nabeeh_connector_installations TO nabeeh_ci_app`);
+    await admin.query(`GRANT UPDATE(status,revoked_at,updated_at) ON nabeeh_connector_installations TO nabeeh_ci_app`);
+    await admin.query(`GRANT INSERT ON nabeeh_audit_events TO nabeeh_ci_app`);
+    await admin.query(`GRANT INSERT ON nabeeh_installation_nonces TO nabeeh_ci_app`);
+    await admin.query(`GRANT SELECT(nonce_digest) ON nabeeh_installation_nonces TO nabeeh_ci_app`);
+
+    await admin.query(`INSERT INTO nabeeh_organizations(id,display_name) VALUES
+      ($1,'شركة الورد التجريبية'),($2,'شركة الحلويات التجريبية')`,[ROSE,CAKE]);
+    await admin.query(`INSERT INTO nabeeh_memberships(tenant_id,user_id,role) VALUES
+      ($1,'owner-rose','owner'),($1,'viewer-rose','viewer'),
+      ($2,'owner-cake','owner')`,[ROSE,CAKE]);
+    await admin.query(`INSERT INTO nabeeh_connector_installations
+      (id,tenant_id,provider,external_store_id,approved_at,consented_at)
+      VALUES ($1,$2,'LAYLATY','store-cake',now(),now())`,[ID_CAKE,CAKE]);
+    await admin.query(`INSERT INTO nabeeh_catalog_products
+      (tenant_id,connection_id,sku,name,price_halalas,currency,stock,source_version,source_observed_at)
+      VALUES($1,$2,'cake-01','كعكة تجريبية',9900,'SAR',6,1,now())`,[CAKE,ID_CAKE]);
+
+    const db=new NabeehTenantDb(app);
+    const keys=generateKeyPairSync("ed25519");
+    const verifier=new LaylatyInstallProofVerifier(
+      keys.publicKey.export({format:"pem",type:"spki"}),
+      new PgSingleUseNonceStore(app),
+    );
+    const repo=new NabeehPgConnections(db,verifier);
+    const rose={tenantId:ROSE,actorId:"owner-rose",externalStoreId:"store-rose"};
+    const cake={tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-rose"};
+    const proof=ctx=>issueSyntheticLaylatyProof({
+      privateKey:keys.privateKey,nowSeconds:Math.floor(Date.now()/1000),
+      ...ctx,
+    });
+
+    await t.test("DB role is neither superuser nor BYPASSRLS",async()=>{
+      const result=await admin.query(
+        "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname='nabeeh_ci_app'");
+      assert.deepEqual(result.rows[0],{rolsuper:false,rolbypassrls:false});
+    });
+    await t.test("no active tenant context reveals zero organization/store records",async()=>{
+      const client=await app.connect();
+      try {
+        assert.equal((await client.query("SELECT count(*)::int AS n FROM nabeeh_organizations")).rows[0].n,0);
+        assert.equal((await client.query("SELECT count(*)::int AS n FROM nabeeh_connector_installations")).rows[0].n,0);
+      }finally{client.release();}
+    });
+    await t.test("tenant-local queries cannot read another company's products or stores",async()=>{
+      const roseRows=await db.listStoreConnections(ROSE);
+      const cakeRows=await db.listStoreConnections(CAKE);
+      assert.equal(roseRows.length,0);
+      assert.equal(cakeRows.length,1);
+      assert.equal(cakeRows[0].external_store_id,"store-cake");
+      const cross=await db.withinTenant(ROSE,tx=>tx.query(
+        "SELECT sku FROM nabeeh_catalog_products WHERE tenant_id=$1",[CAKE]));
+      assert.equal(cross.rows.length,0);
+      const own=await db.withinTenant(CAKE,tx=>tx.query(
+        "SELECT sku,price_halalas FROM nabeeh_catalog_products WHERE tenant_id=$1",[CAKE]));
+      assert.equal(own.rows.length,1);
+      assert.equal(String(own.rows[0].price_halalas),"9900");
+    });
+    await t.test("verified proof provisions a persistent store link and audit entry",async()=>{
+      assert.equal(await repo.status(rose),null);
+      const result=await repo.install(rose,proof(rose));
+      assert.equal(result.status,"ACTIVE");
+      assert.equal(result.external_store_id,"store-rose");
+      assert.equal((await repo.status(rose)).id,result.id);
+      const audit=await admin.query(
+        "SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1",[ROSE]);
+      assert.deepEqual(audit.rows.map(r=>r.action),["connector.created"]);
+    });
+    await t.test("proof replay fails across API instances and a new verifier",async()=>{
+      const token=proof({tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-second"});
+      const verification1=new LaylatyInstallProofVerifier(
+        keys.publicKey.export({format:"pem",type:"spki"}),
+        new PgSingleUseNonceStore(app),
+      );
+      const verification2=new LaylatyInstallProofVerifier(
+        keys.publicKey.export({format:"pem",type:"spki"}),
+        new PgSingleUseNonceStore(app),
+      );
+      await verification1.verifyOnce(token,{
+        tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-second",
+      });
+      await assert.rejects(verification2.verifyOnce(token,{
+        tenantId:CAKE,actorId:"owner-cake",externalStoreId:"store-second",
+      }),ProofRejected);
+    });
+    await t.test("other tenant cannot even infer linked store, nor take it over",async()=>{
+      assert.equal(await repo.status(cake),null);
+      await assert.rejects(repo.install(cake,proof(cake)),ConnectorDenied);
+      assert.equal(await repo.status(cake),null);
+    });
+    await t.test("viewer may view state but cannot install or disconnect",async()=>{
+      const viewer={...rose,actorId:"viewer-rose"};
+      assert.equal((await repo.status(viewer)).status,"ACTIVE");
+      await assert.rejects(repo.install(viewer,proof(viewer)),ConnectorDenied);
+      await assert.rejects(repo.disconnect(viewer),ConnectorDenied);
+    });
+    await t.test("revocation persists; replay and silent reconnection fail closed",async()=>{
+      const revoked=await repo.disconnect(rose);
+      assert.equal(revoked.status,"REVOKED");
+      assert.equal((await repo.status(rose)).status,"REVOKED");
+      await assert.rejects(repo.install(rose,proof(rose)),ConnectorDenied);
+      const audit=await admin.query("SELECT action FROM nabeeh_audit_events WHERE tenant_id=$1 ORDER BY created_at",[ROSE]);
+      assert.deepEqual(audit.rows.map(r=>r.action),["connector.created","connector.revoked"]);
+    });
+    await t.test("read-only catalog and missing context cannot leak data",async()=>{
+      const client=await app.connect();
+      try {
+        await assert.rejects(
+          client.query("UPDATE nabeeh_catalog_products SET stock=999 WHERE tenant_id=$1",[CAKE]),
+          /permission denied/i,
+        );
+        const noTenant=await client.query("SELECT count(*)::int AS n FROM nabeeh_catalog_products");
+        assert.equal(noTenant.rows[0].n,0);
+      }finally{client.release();}
+    });
+    await t.test("unique external store ownership enforced by real database constraint",async()=>{
+      await assert.rejects(
+        admin.query(`INSERT INTO nabeeh_connector_installations
+          (tenant_id,provider,external_store_id,approved_at,consented_at)
+          VALUES ($1,'LAYLATY','store-cake',now(),now())`,[ROSE]),
+        e=>e?.code==="23505",
+      );
+    });
+  },
+);
