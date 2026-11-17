@@ -12,7 +12,7 @@ if (getenv('LAYLATY_LOCAL_DEMO') !== '1'
 }
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'none'; style-src 'nonce-demo-style'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'nonce-demo-style'; script-src 'nonce-demo-script'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 session_set_cookie_params(['httponly'=>true,'samesite'=>'Strict','secure'=>false]);
@@ -73,6 +73,30 @@ $flash=$_SESSION['flash']??null;unset($_SESSION['flash']);
 $items = $role==='admin' ? $store->listForAdmin('sample-admin') : [];
 $merchantItems = $role==='merchant' ? $store->listForMerchant('sample-merchant') : [];
 $activeMerchant = array_filter($merchantItems,fn(array $a)=>in_array($a['status'],['PENDING','APPROVED'],true));
+/*
+ * Render the existing approved branded four-step preview as the merchant's
+ * actual LOCAL demo entry screen. Its documents and personal-detail fields
+ * are deliberately not transmitted or saved (only business name and services).
+ * This branch is unreachable for real admin users and active applications.
+ */
+if ($role==='merchant' && !$activeMerchant && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    $html=file_get_contents(dirname(__DIR__).'/demo/laylaty-merchant-join.html');
+    if (!is_string($html)) {http_response_code(500);exit('Demo form unavailable');}
+    $formTag='<form id="application" novalidate>';
+    $secureTag='<form id="application" novalidate method="post" action="/" data-demo-server="yes">'
+        .'<input type="hidden" name="csrf" value="'.h($csrf).'">'
+        .'<input type="hidden" name="action" value="submit">';
+    if (!str_contains($html,$formTag)) {http_response_code(500);exit('Demo form incompatible');}
+    $html=str_replace($formTag,$secureTag,$html);
+    $html=str_replace('<style>','<style nonce="demo-style">',$html);
+    $html=str_replace('<script>','<script nonce="demo-script">',$html);
+    $html=str_replace('نسخة تفاعلية للمعاينة فقط:', 'نسخة متصلة بخادم تجريبي محلي فقط:', $html);
+    $html=str_replace('لا يتصل هذا النموذج بقاعدة بيانات ليلتي، ولا يرفع المستندات، ولا ينشئ طلبًا حقيقيًا. زر الإرسال الأخير يعرض تأكيد معاينة فقط.',
+      'يُحفظ اسم المتجر والخدمات المختارة فقط داخل ملف تجريبي على جهازك. لا تُرفع المستندات ولا تُخزَّن بيانات التواصل، ولا يُرسَل شيء إلى منصة ليلتي الفعلية.', $html);
+    $html=str_replace('معاينة إرسال الطلب','إرسال الطلب التجريبي المحلي',$html);
+    echo $html;
+    exit;
+}
 ?>
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
