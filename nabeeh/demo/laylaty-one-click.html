@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نبيه | ربط المتجر بنقرة واحدة — نموذج توضيحي</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;--wine:#681B3B;--gold:#B58A4C;--white:#FFFFFF;--ink:#30252a;--muted:#746b71;color:var(--ink);background:#fcfafb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 0 0,#f2e4e9,transparent 42%),linear-gradient(180deg,#fff,#fbf7f9);min-height:100vh}
+header{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:24px 18px;gap:16px}
+.brand{font-size:34px;font-weight:900;letter-spacing:-.05em;color:var(--wine)}.brand em{font-style:normal;background:linear-gradient(135deg,#876029,#e9c786,#b58a4c,#f6dfb6);color:transparent;background-clip:text;-webkit-background-clip:text;text-shadow:0 2px 10px #b58a4c22}
+.brand small{display:block;font-size:11px;letter-spacing:.18em;text-align:center;color:var(--gold)}.topnote{font-size:13px;color:var(--muted)}
+main{max-width:1100px;padding:12px 18px 55px;margin:auto}
+.hero{background:var(--wine);border-radius:24px;color:white;padding:35px 38px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:300px;height:300px;border:1px solid #d9af7350;border-radius:50%;left:-95px;top:-160px;box-shadow:0 0 0 25px #b58a4c08,0 0 0 50px #b58a4c08}
+.hero h1{font-size:30px;line-height:1.6;margin:0 0 5px}.hero p{max-width:650px;line-height:1.9;color:#eadde3;font-size:15px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.step{background:#fff;border:1px solid #eddee4;border-radius:15px;padding:16px;display:flex;gap:12px;align-items:center}
+.step b{background:#f6eaf0;color:var(--wine);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;flex-shrink:0}
+.step span{font-size:13px;line-height:1.6}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px}
+.panel{border:1px solid #e8dae0;background:#fff;border-radius:19px;padding:25px;box-shadow:0 8px 34px #681b3b0a}
+.panel h2{color:var(--wine);margin:0 0 10px;font-size:21px}
+.subtitle{color:var(--muted);margin:0 0 22px;font-size:14px;line-height:1.8}
+label.field{font-size:13px;font-weight:bold;color:var(--wine);display:block}
+select{font:inherit;width:100%;padding:13px;border:1px solid #ddcbd3;border-radius:10px;margin:9px 0 14px;background:white;color:var(--ink)}
+.status{border-radius:13px;padding:15px;background:#faf5f7;border:1px solid #e7cfd9;display:flex;gap:12px;align-items:center;margin-bottom:15px}
+.status .dot{height:12px;width:12px;border-radius:50%;background:var(--gold);flex-shrink:0}
+.status b{display:block;color:var(--wine);margin-bottom:4px}
+.status small{display:block;color:var(--muted);line-height:1.7}
+.consent{display:flex;gap:9px;align-items:start;color:var(--muted);font-size:13px;line-height:1.7;margin:17px 0}
+.consent input{width:19px;height:19px;accent-color:var(--wine);margin-top:2px;flex-shrink:0}
+button{font:inherit;cursor:pointer}button.primary{width:100%;padding:14px 18px;border-radius:11px;background:var(--wine);color:white;border:1px solid var(--wine);font-weight:bold}
+button.secondary{padding:11px 17px;border-radius:10px;background:white;border:1px solid var(--wine);color:var(--wine);font-weight:bold}
+button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.smallline{display:block;text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+.side-list{padding:0;margin:14px 0 0;list-style:none}
+.side-list li{display:flex;gap:10px;padding:12px 0;border-top:1px solid #f0e6ea;font-size:13px;line-height:1.6}
+.check{color:var(--gold);font-size:19px;font-weight:bold}
+.notice{margin-top:17px;padding:14px 17px;border-radius:13px;border:1px solid #edd9bd;background:#fffaf3;color:#664e2e;line-height:1.9;font-size:13px}
+#feedback{font-size:13px;line-height:1.8;color:var(--wine);min-height:25px;margin-top:10px}
+.link-state{margin-top:15px;display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.hero{padding:27px 24px}.hero h1{font-size:23px}.layout{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.topnote{display:none}.panel{padding:20px}}
+</style></head><body>
+<header><div class="brand">نَ<em>بيه</em><small>NABEEH AI</small></div><div class="topnote">منتج مستقل — متاجر ليلتي هي بيئة التجربة الأولى</div></header>
+<main><section class="hero"><h1>اربط متجرك بنبيه بخطوة بسيطة</h1><p>لا تحتاج إلى نسخ مفاتيح API أو تغيير إعدادات متجرك. اختر متجرك، وافق على الصلاحيات المسموح بها، ثم اضغط «ربط نبيه».</p></section>
+<div class="steps" aria-label="خطوات الربط">
+ <div class="step"><b>1</b><span>اختيار «نبيه» أثناء تسجيل المتجر</span></div>
+ <div class="step"><b>2</b><span>موافقة إدارة ليلتي وتفعيل الخدمة</span></div>
+ <div class="step"><b>3</b><span>ربط المتجر بنقرة واحدة</span></div>
+</div>
+<div class="layout">
+ <section class="panel"><h2>ربط متجر ليلتي</h2>
+ <p class="subtitle">سيظهر متجر التاجر تلقائيًا بعد تسجيل الدخول الحقيقي. في هذه المعاينة، المتاجر والحالات وهمية.</p>
+ <label for="store" class="field">المتجر</label>
+ <select id="store">
+  <option value="flower">متجر الورد التجريبي — الخدمة مفعّلة</option>
+  <option value="cake">متجر الحلويات التجريبي — بانتظار موافقة الإدارة</option>
+ </select>
+ <div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span>
+ <div><b id="state">جاهز للربط</b><small id="detail">يمكن ربط هذا المتجر بعد تأكيد الموافقة على الصلاحيات.</small></div></div>
+ <label class="consent"><input type="checkbox" id="consent"><span>أوافق على السماح لنبيه بقراءة معلومات المنتجات والأسعار وحالة المخزون الخاصة بهذا المتجر، دون تعديلها أو تنفيذ طلبات شراء أو مدفوعات.</span></label>
+ <button class="primary" id="connect" type="button">ربط نبيه الآن</button>
+ <div class="link-state"><button class="secondary" id="disconnect" type="button" hidden>إيقاف الربط التجريبي</button></div>
+ <div id="feedback" role="status" aria-live="polite"></div>
+ <small class="smallline">نبيه نظام مستقل؛ ولا يشترك مع ليلتي في قاعدة بيانات أو مفاتيح الحسابات.</small>
+ </section>
+ <aside class="panel"><h2>ماذا سيقرأ نبيه؟</h2><ul class="side-list">
+   <li><span class="check">✓</span>أسماء المنتجات والخدمات المسموح بها</li>
+   <li><span class="check">✓</span>الأسعار المعتمدة ومصدرها</li>
+   <li><span class="check">✓</span>حالة توفر المنتجات</li>
+   <li><span class="check">✓</span>سياسات المتجر المعتمدة لاحقًا</li>
+   <li><span class="check">✓</span>إمكانية إيقاف الاتصال</li>
+ </ul><div class="notice">لن يحصل نبيه على صلاحيات تغيير الأسعار أو معالجة المدفوعات. بيانات الطلبات الشخصية تحتاج تفويضًا إضافيًا مستقلًا.</div></aside>
+</div>
+<div class="notice"><strong>تنبيه:</strong> هذه معاينة تفاعلية مستقلة، لا تتصل فعليًا بحسابات ليلتي أو خادم نبيه ولا تخزن بيانات في قاعدة بيانات. حالات الربط والانتظار والإيقاف المعروضة للتوضيح فقط.</div>
+</main>
+<script>
+(()=>{
+ const store=document.getElementById('store'),consent=document.getElementById('consent');
+ const connect=document.getElementById('connect'),disconnect=document.getElementById('disconnect');
+ const state=document.getElementById('state'),detail=document.getElementById('detail'),feedback=document.getElementById('feedback'),dot=document.getElementById('dot');
+ const statuses={flower:'READY',cake:'PENDING'};
+ function render(){
+   const s=statuses[store.value];
+   consent.disabled=s==='PENDING'||s==='LINKED'||s==='REVOKED';
+   connect.disabled=s!=='READY'||!consent.checked;
+   connect.textContent=s==='LINKED'?'متصل بنبيه':s==='PENDING'?'بانتظار موافقة إدارة ليلتي':s==='REVOKED'?'يتطلب إعادة تفويض':'ربط نبيه الآن';
+   disconnect.hidden=s!=='LINKED';
+   state.textContent=s==='READY'?'جاهز للربط':s==='PENDING'?'الخدمة بانتظار الموافقة':s==='LINKED'?'تم الربط التجريبي بنجاح':'تم إيقاف الربط';
+   detail.textContent=s==='READY'?'تأكد من صلاحيات القراءة ثم اربط متجرك.':s==='PENDING'?'لا يمكن الربط قبل موافقة الإدارة وتفعيل الخدمة.':s==='LINKED'?'يمكنك الآن محاكاة إعداد الموظف الذكي.':'إعادة الاتصال تحتاج تفويضًا جديدًا.';
+   dot.style.background=s==='LINKED'?'#328450':s==='PENDING'?'#B58A4C':s==='REVOKED'?'#9b6671':'#B58A4C';
+ }
+ store.addEventListener('change',()=>{feedback.textContent='';consent.checked=false;render();});
+ consent.addEventListener('change',render);
+ connect.addEventListener('click',()=>{
+   if(store.value!=='flower'||statuses.flower!=='READY'||!consent.checked)return;
+   statuses.flower='LINKED';consent.checked=false;
+   feedback.textContent='تمت محاكاة الربط، ولم يُنشأ اتصال حقيقي.';render();
+ });
+ disconnect.addEventListener('click',()=>{
+   if(statuses[store.value]!=='LINKED')return;
+   statuses[store.value]='REVOKED';feedback.textContent='تم إيقاف الاتصال التجريبي، وأصبح الوصول مقفلًا.';render();
+ });
+ render();
+})();
+</script></body></html>
