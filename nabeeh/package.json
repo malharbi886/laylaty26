@@ -12,6 +12,7 @@
     "test:db": "NABEEH_TEST_POSTGRES=1 node --test test/postgres-real.test.mjs"
   },
   "dependencies": {
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "jose": "^6.1.0"
   }
 }
