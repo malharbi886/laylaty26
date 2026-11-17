@@ -87,6 +87,10 @@ export class NabeehQuickConnect {
         connectionId: "link-" + randomUUID(),
       });
     } catch (error) {
+      // Never conceal an authorization, consent, or provider failure.
+      if (!(error instanceof ConnectorDenied) || error.message !== "Connection or store already reserved") {
+        throw error;
+      }
       // Concurrent legitimate double-click: fetch the already-created record,
       // but NEVER turn an unknown cross-tenant reservation into a success.
       const latest = await this.registry.listForManagement({
