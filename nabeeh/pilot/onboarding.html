@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>تسجيل التاجر | نبيه</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/onboarding.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="onboarding-brand">
+    <p class="brand">نبيه <span lang="en" dir="ltr">NABEEH AI</span></p>
+    <h1>طلب تسجيل التاجر</h1>
+    <p>تجربة محلية. استخدم ملفات اختبار فقط.</p>
+    <a href="/">العودة إلى تجربة نبيه</a>
+  </header>
+  <section aria-label="طلب التسجيل">
+    <label for="merchant">المتجر التجريبي</label>
+    <select id="merchant">
+      <option value="store-rose">روز المدينة</option>
+      <option value="store-cake">حلويات القمر</option>
+    </select>
+    <p id="application-status" role="status"></p>
+    <p id="reference" hidden>رقم الطلب <bdi id="application-id"></bdi></p>
+    <p id="review-note" hidden></p>
+    <p id="current-file" hidden></p>
+    <form id="application-form" hidden>
+      <div id="choose-source">
+        <label for="source">مصدر المتجر</label>
+        <select id="source">
+          <option value="laylaty">متجر مسجّل في ليلتي</option>
+          <option value="external">متجر خارج ليلتي</option>
+        </select>
+      </div>
+      <div id="documents" hidden>
+        <label for="document">المستند المطلوب</label>
+        <input id="document" type="file" accept=".pdf,.png,.jpg,.jpeg">
+        <p>أرفق ملف اختبار بصيغة PDF أو PNG أو JPEG، حتى 1 ميغابايت.</p>
+      </div>
+      <button id="submit-application" type="submit">إرسال الطلب</button>
+    </form>
+    <button id="refresh-application" type="button" class="secondary">تحديث حالة الطلب</button>
+    <form id="review" hidden>
+      <h2>محاكاة قرار المراجع</h2>
+      <div id="request-changes">
+        <label for="note">ملاحظة على المرفق</label>
+        <input id="note" maxlength="500">
+        <button type="button" id="changes">طلب استبدال المستند</button>
+      </div>
+      <button type="button" id="approve">قبول الطلب</button>
+    </form>
+    <p id="result" role="alert"></p>
+  </section>
+</main>
+</body>
+</html>

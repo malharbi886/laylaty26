@@ -24,3 +24,12 @@ bdi{overflow-wrap:anywhere}
 
 #sync-product{margin-top:.75rem}
 #inbox textarea{display:block;width:100%;min-height:5rem;padding:.5rem;margin:.25rem 0 .5rem;font:inherit}
+.onboarding-brand{background:#fff;color:#681B3B;border:1px solid #e9dee1}
+.onboarding-brand .brand{color:#681B3B;font-size:2rem}
+.onboarding-brand .brand span{color:#B58A4C;font-size:.48em}
+.onboarding-brand a{color:#681B3B}
+.pilot-link{color:#fff}
+#application-form,#review,#refresh-application{margin-top:1rem}
+#review button,#submit-application{margin-top:.75rem}
+#result,#review-note{color:#681B3B;overflow-wrap:anywhere}
+#current-file{overflow-wrap:anywhere}

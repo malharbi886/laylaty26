@@ -1,3 +1,4 @@
+import { createOnboarding } from './onboarding.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -84,6 +85,7 @@ try {
       [store.tenantId, store.actorId, 'agent-' + store.actorId.slice('owner-'.length)]);
   }
   await admin.query(await readFile(new URL('catalog.sql', import.meta.url), 'utf8'));
+  await admin.query(await readFile(new URL('onboarding.sql', import.meta.url), 'utf8'));
   await admin.end();
   admin = undefined;
 
@@ -111,10 +113,13 @@ try {
     identity, productSource,
     connections: new NabeehPgConnections(new NabeehTenantDb(app), verifier),
   });
+  const onboarding = createOnboarding({identity, stores, db: new NabeehTenantDb(app), send});
   const assets = new Map([
     ['/', [html, 'text/html; charset=utf-8']],
     ['/app.js', [script, 'text/javascript; charset=utf-8']],
     ['/style.css', [css, 'text/css; charset=utf-8']],
+    ['/onboarding', [await readFile(new URL('onboarding.html', import.meta.url)), 'text/html; charset=utf-8']],
+    ['/onboarding.js', [await readFile(new URL('onboarding.js', import.meta.url)), 'text/javascript; charset=utf-8']],
   ]);
   server = createServer(async (req, res) => {
     const expectedHost = host + ':' + server.address().port;
@@ -126,6 +131,14 @@ try {
     if (asset) {
       send(res, 200, ...asset);
       return;
+    }
+    const application = /^\/pilot\/applications\/(store-[a-z]+)(?:\/(replace|review))?$/.exec(req.url ?? '');
+    if (application) {
+      if (req.method === 'POST' && (req.headers.origin !== 'http://' + expectedHost || req.headers['x-nabeeh-pilot'] !== '1')) {
+        send(res, 403, {error: 'LOCAL_ONLY'});
+        return;
+      }
+      return onboarding(req, res, application);
     }
     const route = /^\/pilot\/(session|staff|proof)\/(store-[a-z]+)$/.exec(req.url ?? '');
     if (req.method !== 'POST' || !route) return api(req, res);
