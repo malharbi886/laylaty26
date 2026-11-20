@@ -1,0 +1,20 @@
+LAYLATY NEXT Foundation v1.0 — VERIFY_REPORT
+Generated: 2026-11-20 07:21:11 (container time)
+
+PHP version: 8.4.24
+PHP lint: 30 files, PASS
+TypeScript transpiler syntax: PASS
+OK frontend/src/App.tsx
+OK frontend/src/api.ts
+OK frontend/src/main.tsx
+OK frontend/vite.config.ts
+
+Shell script syntax: PASS
+
+Composer: NOT INSTALLED IN BUILD CONTAINER; Laravel runtime tests NOT RUN.
+npm install: FAILED (EAI_AGAIN DNS to registry.npmjs.org); npm build / TypeScript full typecheck NOT RUN.
+MySQL migration: NOT RUN. Database operations: NONE.
+Server deployment: NONE. Live payments: NONE.
+Logo: original image NOT bundled; current brand header is a textual placeholder.
+
+Unresolved testing required before any deployment: see TESTING.md
