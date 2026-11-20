@@ -55,10 +55,10 @@ class LaylatyCommerceTest extends TestCase
     {
         [, $approved, $item] = $this->venue();
         [, $pending] = $this->venue('pending');
-        $this->getJson('/api/v1/stores/'.$approved->slug)->assertOk()->assertSee($item->name);
+        $this->getJson('/api/v1/stores/'.$approved->slug)->assertOk()->assertJsonPath('catalog.data.0.name', $item->name);
         $this->getJson('/api/v1/stores/'.$pending->slug)->assertNotFound();
         $item->update(['active' => false]);
-        $this->getJson('/api/v1/stores/'.$approved->slug)->assertOk()->assertDontSee($item->name);
+        $this->getJson('/api/v1/stores/'.$approved->slug)->assertOk()->assertJsonCount(0, 'catalog.data');
     }
 
     public function test_owner_can_manage_catalog_but_other_store_cannot(): void
