@@ -67,6 +67,9 @@ class MerchantOrderController extends Controller
                     'quoted_unit_price' => $price,
                 ];
             }
+            if ($totalCents > 999999999999) {
+                throw ValidationException::withMessages(['lines' => ['إجمالي الطلب تجاوز الحد المسموح.']]);
+            }
             $quotedTotal = $hasQuoteOnly ? null : sprintf('%d.%02d', intdiv($totalCents, 100), $totalCents % 100);
             $order = StoreOrder::create([
                 'store_id' => $store->id, 'customer_id' => $request->user()->id,
