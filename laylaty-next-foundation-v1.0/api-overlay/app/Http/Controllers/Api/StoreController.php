@@ -17,10 +17,19 @@ class StoreController extends Controller
     }
     public function index(Request $request): JsonResponse
     {
-        $filter = $request->validate(['activity' => ['sometimes','string','max:100','regex:/^[a-z0-9-]+$/']]);
+        $filter = $request->validate([
+            'activity' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/'],
+            'q' => ['sometimes', 'string', 'min:2', 'max:80'],
+        ]);
         $stores = Store::query()->where('status', 'approved')->with('activity');
         if (isset($filter['activity'])) {
             $stores->whereHas('activity', fn ($q) => $q->where('slug', $filter['activity']));
+        }
+        if (!empty($filter['q'])) {
+            $stores->where(function ($query) use ($filter): void {
+                $query->where('name', 'like', '%'.$filter['q'].'%')
+                    ->orWhere('description', 'like', '%'.$filter['q'].'%');
+            });
         }
         return response()->json($stores->orderByDesc('id')->paginate(15));
     }

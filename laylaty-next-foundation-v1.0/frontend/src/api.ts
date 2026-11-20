@@ -32,3 +32,35 @@ export type Invitation = { id: number; event_id: number; event: { id: number; ti
 export type Page<T> = { data: T[]; current_page: number; last_page: number };
 
 export type StoreDocument = { id: number; store_id: number; document_type: 'commercial_registration' | 'freelance_certificate'; original_name: string; review_status: string; created_at: string };
+
+export type CatalogItem = {
+  id: number;
+  store_id: number;
+  name: string;
+  description: string | null;
+  item_type: 'product' | 'service' | 'rental' | 'package';
+  indicative_price: string | null;
+  active: boolean;
+};
+export type ServiceRequestStatus = 'new' | 'confirmed' | 'in_progress' | 'completed' | 'declined' | 'cancelled';
+export type ServiceRequest = {
+  id: number;
+  customer_id: number;
+  event_id: number;
+  store_id: number;
+  catalog_item_id: number;
+  event_task_id: number | null;
+  requested_date: string | null;
+  indicative_price: string | null;
+  status: ServiceRequestStatus;
+  created_at: string;
+  store?: Pick<Store, 'id' | 'name' | 'slug'>;
+  catalog_item?: Pick<CatalogItem, 'id' | 'name'>;
+  event?: Pick<Event, 'id' | 'title' | 'event_date'>;
+};
+export type PublicStore = { store: Store; catalog: Page<CatalogItem> };
+
+export function moneySAR(value: string | number | null | undefined): string {
+  if (value == null || value === '') return 'السعر حسب الاتفاق';
+  return `${Number(value).toLocaleString('ar-SA', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} ر.س`;
+}

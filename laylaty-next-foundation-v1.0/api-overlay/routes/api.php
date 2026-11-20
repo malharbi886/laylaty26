@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\ServiceRequestController;
 use App\Http\Controllers\Api\EventInvitationController;
 use App\Http\Controllers\Api\EventTaskController;
 use App\Http\Controllers\Api\StoreController;
@@ -10,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/activities', [StoreController::class, 'activities']);
 Route::get('/v1/stores', [StoreController::class, 'index']);
+Route::get('/v1/stores/{slug}', [CatalogController::class, 'publicStore'])->where('slug', '[a-z0-9-]+');
 
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v1')->group(function (): void {
     Route::get('/me', function (Request $request) {
@@ -25,9 +28,17 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v1')->group(funct
     Route::post('/events/{event}/invitations', [EventInvitationController::class, 'store'])->middleware('throttle:6,1');
     Route::get('/invitations', [EventInvitationController::class, 'index']);
     Route::post('/invitations/{invitation}/accept', [EventInvitationController::class, 'accept']);
+    Route::get('/requests', [ServiceRequestController::class, 'mine']);
+    Route::post('/requests', [ServiceRequestController::class, 'store'])->middleware('throttle:20,1');
+    Route::patch('/requests/{serviceRequest}/cancel', [ServiceRequestController::class, 'cancel']);
     Route::get('/my/stores', [StoreController::class, 'mine']);
     Route::post('/my/stores', [StoreController::class, 'store']);
     Route::get('/my/stores/{store}', [StoreController::class, 'showMine']);
+    Route::get('/my/stores/{store}/catalog', [CatalogController::class, 'index']);
+    Route::post('/my/stores/{store}/catalog', [CatalogController::class, 'store']);
+    Route::patch('/my/stores/{store}/catalog/{item}', [CatalogController::class, 'update']);
+    Route::get('/my/stores/{store}/requests', [ServiceRequestController::class, 'byStore']);
+    Route::patch('/my/stores/{store}/requests/{serviceRequest}/status', [ServiceRequestController::class, 'status']);
     Route::get('/my/stores/{store}/documents', [StoreDocumentController::class, 'index']);
     Route::post('/my/stores/{store}/documents', [StoreDocumentController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/my/stores/{store}/documents/{document}/download', [StoreDocumentController::class, 'download']);

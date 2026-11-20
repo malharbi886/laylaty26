@@ -32,9 +32,10 @@ class EventTaskController extends Controller
             'title' => ['sometimes','required','string','min:2','max:180'],
             'status' => ['sometimes','in:pending,in_progress,completed'],
             'priority' => ['sometimes','in:normal,high'],
-            'sort_order' => ['sometimes','integer','min:0','max:1000000'],
             'due_date' => ['sometimes','nullable','date'],
         ]);
+        // Manual changes supersede the automatic completion linkage.
+        if (array_key_exists('status', $data)) $data['completed_by_request_id'] = null;
         $task->update($data);
         return response()->json($task);
     }
