@@ -24,6 +24,12 @@ class StoreController extends Controller
         }
         return response()->json($stores->orderByDesc('id')->paginate(15));
     }
+    public function publicShow(Store $store): JsonResponse
+    {
+        abort_unless($store->status === 'approved', 404);
+        return response()->json($store->only(['id','name','slug','description','activity_id']) +
+            ['activity' => $store->activity()->first(['id','slug','name_ar','kind'])]);
+    }
     public function mine(Request $request): JsonResponse
     {
         $id = $request->user()->id;
