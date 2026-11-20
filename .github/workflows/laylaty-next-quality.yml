@@ -10,7 +10,7 @@ jobs:
   php-and-api:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -24,6 +24,7 @@ jobs:
           composer create-project laravel/laravel:^13.0 /tmp/laylaty-api --no-interaction --no-scripts
           (cd /tmp/laylaty-api && composer require laravel/sanctum --no-interaction --no-scripts)
           cp -a laylaty-next-foundation-v1.0/api-overlay/. /tmp/laylaty-api/
+          cp /tmp/laylaty-api/.env.example /tmp/laylaty-api/.env
           (cd /tmp/laylaty-api && composer dump-autoload --no-interaction)
       - name: Run API tests using in-memory SQLite
         env:
@@ -41,8 +42,8 @@ jobs:
       run:
         working-directory: laylaty-next-foundation-v1.0/frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Install dependencies
