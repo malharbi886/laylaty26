@@ -1,18 +1,21 @@
-# Laylaty Next — Codex handoff
+# Laylaty Next Foundation v1.0 — Codex handoff
 
-This branch is an **isolated development handoff**; do not merge into `main` or deploy without the owner's approval.
+The source code and instructions have been **imported into this private GitHub branch**.
 
-The project is a Laravel 13 + MySQL + React/TypeScript prototype, including customer membership, event plans, shared event tasks, merchant onboarding and tenant isolation. This is **not production ready**.
+## Start here
+1. Open repository `malharbi886/laylaty26` and select branch `codex/laylaty-next-foundation-v1`.
+2. Work directly in folder `laylaty-next-foundation-v1.0/`. **Do not edit `main`**.
+3. Read `AGENTS.md` (branch root), `laylaty-next-foundation-v1.0/AGENTS.md`, `README.md`, `ARCHITECTURE.md`, and `TESTING.md` in that folder.
+4. First review security and verify the code; then complete the missing Laravel skeleton on a separate working copy, install dependencies, run lint, tests, and build React. Do not declare it production ready without passing tests.
+5. Keep production Bluehost, existing Laylaty app and hall management program untouched. Never run migrations on production without approval. No live payment processing or real SMS/WhatsApp notifications.
+6. Do not expose credentials, commercial records or customer data.
 
-## Initial instructions for Codex
+## Project layout
+- `laylaty-next-foundation-v1.0/api-overlay/`: Laravel API overlay, migrations, controllers, models, tests.
+- `laylaty-next-foundation-v1.0/frontend/`: React + TypeScript + Vite.
+- `laylaty-next-foundation-v1.0/scripts/`: local setup guidance.
+- `laylaty-next-foundation-v1.0/backend.env.example`: example only, not real secrets.
+- `laylaty-next-for-codex-transfer.tar.xz`: backup archive of the imported project (49 files), not the source-of-truth edit location.
 
-1. Read `AGENTS.md` and `CODEX_START_HERE.md` in the source bundle.
-2. Extract `laylaty-next-for-codex-transfer.tar.xz` in your workspace with `tar -xJf laylaty-next-for-codex-transfer.tar.xz`.
-3. Work inside `laylaty-next-for-codex`. The `api-overlay/` directory is an overlay, **not a complete Laravel application**; read the README before running installation commands.
-4. First perform a code-security and architecture review. Then create a complete Laravel skeleton on an isolated working copy, integrate overlay code, install dependencies, run tests, and report exact results.
-5. Never run database migrations against production or change existing Laylaty app, hall management, payment or Bluehost systems without explicit approval.
-6. Do not include secrets, credentials, customer records, or test data in Git. Keep the original brand logo unchanged if assets are supplied.
-
-**Branch:** `codex/laylaty-next-foundation-v1`
-
-The archive is reconstructed from the previously prepared Laylaty Next 1.0 project (49 source/documentation files). Source is not yet fully validated for production.
+## Acceptance targets
+Verify tenant isolation, event invite permissions, member-only budget restrictions, store document access, event task ordering integrity, and business logic. Report passing and failing test names and any environment limitations.
