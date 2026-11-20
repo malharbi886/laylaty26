@@ -7,6 +7,7 @@ This is **source code under development**, not a verified build or a deployable 
 
 - Merchant workspace in `frontend/src/MerchantWorkspace.tsx`: branches, products/services, staff, orders and bookings.
 - Customer store detail/request screen in `frontend/src/CustomerStore.tsx`.
+- Customer status tracking page in `frontend/src/MyRequests.tsx` (`/requests`).
 - New store-scoped Laravel API controllers for merchant operations, staff, orders and bookings.
 - New migration `2026_11_20_000500_create_merchant_operations.php` and Eloquent models.
 - Tenant and state-transition feature tests: `tests/Feature/LaylatyMerchantOperationsTest.php`.
