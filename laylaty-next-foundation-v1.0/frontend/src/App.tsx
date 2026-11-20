@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Check, CircleHelp, ClipboardList, HeartHandsha
 import { api, csrf, errorText, type Activity, type Event, type EventTask, type Invitation, type Page, type Store, type StoreDocument, type User } from './api';
 import MerchantWorkspace from './MerchantWorkspace';
 import CustomerStore from './CustomerStore';
+import MyRequests from './MyRequests';
 
 type AuthContextValue = { user: User | null; refresh: () => Promise<void>; logout: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -38,7 +39,7 @@ function SiteHeader() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   return <header className="site-header"><div className="container header-inner"><Brand small />
-    <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/stores">المتاجر</NavLink>{user && <><NavLink to="/dashboard">لوحتي</NavLink><NavLink to="/merchant">متاجري</NavLink></>}</nav>
+    <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/stores">المتاجر</NavLink>{user && <><NavLink to="/dashboard">لوحتي</NavLink><NavLink to="/requests">طلباتي</NavLink><NavLink to="/merchant">متاجري</NavLink></>}</nav>
     <div className="header-actions">{user ? <><span className="welcome">{user.name}</span><button className="text-button" onClick={async () => { try { await logout(); navigate('/'); } catch { /* stay signed in on failure */ } }}><LogOut size={17}/> خروج</button></> : <Link className="btn btn-sm" to="/login">دخول</Link>}</div>
   </div></header>;
 }
@@ -142,5 +143,5 @@ function MerchantPage() {
 function CustomerStoreRoute() { const { user } = useAuth(); return <Layout><CustomerStore signedIn={Boolean(user)}/></Layout>; }
 function NotFound() { return <Layout><main className="container content"><div className="empty-state"><CircleHelp/><h2>الصفحة غير موجودة</h2><Link to="/" className="btn">العودة للرئيسية</Link></div></main></Layout>; }
 export default function App() {
-  return <AuthProvider><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/stores" element={<StoresPage/>}/><Route path="/stores/:id" element={<CustomerStoreRoute/>}/><Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/events/new" element={<Protected><NewEvent/></Protected>}/><Route path="/events/:id" element={<Protected><EventDetails/></Protected>}/><Route path="/merchant" element={<Protected><MerchantPage/></Protected>}/><Route path="/merchant/:id" element={<Protected><Layout><MerchantWorkspace/></Layout></Protected>}/><Route path="*" element={<NotFound/>}/></Routes></AuthProvider>;
+  return <AuthProvider><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/stores" element={<StoresPage/>}/><Route path="/stores/:id" element={<CustomerStoreRoute/>}/><Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/requests" element={<Protected><Layout><MyRequests/></Layout></Protected>}/><Route path="/events/new" element={<Protected><NewEvent/></Protected>}/><Route path="/events/:id" element={<Protected><EventDetails/></Protected>}/><Route path="/merchant" element={<Protected><MerchantPage/></Protected>}/><Route path="/merchant/:id" element={<Protected><Layout><MerchantWorkspace/></Layout></Protected>}/><Route path="*" element={<NotFound/>}/></Routes></AuthProvider>;
 }
