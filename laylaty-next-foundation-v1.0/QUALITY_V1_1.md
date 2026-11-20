@@ -1,19 +1,19 @@
 # Laylaty Next v1.1 — Verification report
 
-## Verification completed in the packaging environment
+## Confirmed GitHub Actions verification
 
-- PHP source syntax checking (`php -l`) on all overlay `.php` files.
-- TypeScript/TSX parsing with a globally installed TypeScript compiler (`transpileModule`) on all frontend source files.
-- ZIP archive integrity and file manifest.
-- Code review of API authorization, event/task scope, owner/manager changes and workflow transitions.
+- **Run:** `44734044741`, completed successfully on isolated branch `codex/laylaty-next-commerce-ux-v1`.
+- **Laravel/Sanctum API tests:** **24 passed, 83 assertions** (PHP 8.4 with temporary in-memory SQLite database).
+- **React + TypeScript + Vite:** frontend-build job succeeded (`npm run build`).
+- **PHP syntax:** workflow ran `php -l` over all backend overlay PHP files.
+- The downloadable ZIP archive passed ZIP integrity validation.
 
-## Not yet verified
+## Remaining checks before production
 
-- Composer dependencies are unavailable in this sandbox; **Laravel Feature tests have been written but not executed**.
-- The environment cannot connect to npm Registry, so the full `tsc -b && vite build` was **not executed**.
-- Database migrations have not been executed against MySQL or SQLite.
-- Load test, screenshot/browser accessibility check, operational security review and all deployment are pending.
+- Run migrations and full feature tests against an **isolated MySQL 8 test database**, not production.
+- Run staging browser/accessibility QA on mobile and desktop; security and load testing.
+- Confirm administrator store approval, notifications, payments, and tax compliance separately.
+- Confirm interoperability with the existing hall booking system before enabling halls.
+- Build/install Laravel runtime in staging and verify backup/restore.
 
-## Release gate
-
-Do **not** deploy until CI passes, API tests are verified against isolated MySQL, service request lifecycle is reviewed, authorization is covered, and the team formally approves release. This is a development milestone, not an e-commerce production release.
+This is a **development branch**; no production migrations, deployment, or real-money processing have occurred.
