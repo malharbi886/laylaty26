@@ -1,0 +1,52 @@
+name: Laylaty Next quality checks
+on:
+  push:
+    branches:
+      - 'codex/**'
+  pull_request:
+    branches:
+      - main
+jobs:
+  php-and-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, fileinfo
+          coverage: none
+      - name: Check PHP syntax
+        run: find laylaty-next-foundation-v1.0/api-overlay -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Install isolated Laravel application
+        run: |
+          composer create-project laravel/laravel:^13.0 /tmp/laylaty-api --no-interaction --no-scripts
+          (cd /tmp/laylaty-api && composer require laravel/sanctum --no-interaction --no-scripts)
+          cp -a laylaty-next-foundation-v1.0/api-overlay/. /tmp/laylaty-api/
+          cp /tmp/laylaty-api/.env.example /tmp/laylaty-api/.env
+          (cd /tmp/laylaty-api && composer dump-autoload --no-interaction)
+      - name: Run API tests using in-memory SQLite
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          SESSION_DRIVER: array
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+        run: cd /tmp/laylaty-api && php artisan test --filter=Laylaty
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: laylaty-next-foundation-v1.0/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile and build
+        run: npm run build

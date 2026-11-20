@@ -1,6 +1,7 @@
+import { Storefront, CustomerRequests, MerchantWorkbench } from './Commerce';
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Check, CircleHelp, ClipboardList, HeartHandshake, LogOut, Plus, ShieldCheck, Store as StoreIcon, Users, Wallet, PartyPopper, Sparkles } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CircleHelp, Search, ClipboardList, HeartHandshake, LogOut, Plus, ShieldCheck, Store as StoreIcon, Users, Wallet, PartyPopper, Sparkles } from 'lucide-react';
 import { api, csrf, errorText, type Activity, type Event, type EventTask, type Invitation, type Page, type Store, type StoreDocument, type User } from './api';
 
 type AuthContextValue = { user: User | null; refresh: () => Promise<void>; logout: () => Promise<void> };
@@ -36,7 +37,7 @@ function SiteHeader() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   return <header className="site-header"><div className="container header-inner"><Brand small />
-    <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/stores">المتاجر</NavLink>{user && <><NavLink to="/dashboard">لوحتي</NavLink><NavLink to="/merchant">متاجري</NavLink></>}</nav>
+    <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/stores">المتاجر</NavLink>{user && <><NavLink to="/dashboard">لوحتي</NavLink><NavLink to="/requests">طلباتي</NavLink><NavLink to="/merchant">متاجري</NavLink></>}</nav>
     <div className="header-actions">{user ? <><span className="welcome">{user.name}</span><button className="text-button" onClick={async () => { try { await logout(); navigate('/'); } catch { /* stay signed in on failure */ } }}><LogOut size={17}/> خروج</button></> : <Link className="btn btn-sm" to="/login">دخول</Link>}</div>
   </div></header>;
 }
@@ -96,15 +97,62 @@ function StoresPage() {
   const [stores, setStores] = useState<Store[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
   const [params, setParams] = useSearchParams();
   const filter = params.get('activity') ?? '';
-  useEffect(() => { void api.get<Activity[]>('/api/v1/activities').then(r => setActivities(r.data)).catch(err => setError(errorText(err))); }, []);
+  const q = params.get('q') ?? '';
+  const [search, setSearch] = useState(q);
   useEffect(() => {
-    const path = filter ? `/api/v1/stores?activity=${encodeURIComponent(filter)}` : '/api/v1/stores';
-    void api.get<Page<Store>>(path).then(r => { setStores(r.data.data); setError(''); }).catch(err => setError(errorText(err)));
-  }, [filter]);
-  const setFilter = (value: string) => { setParams(value ? { activity: value } : {}); };
-  return <Layout><main className="container content"><SectionTitle tag="سوق ليلتي" title="متاجر المناسبات" intro="كل مهمة تقودك للقسم المناسب. المتاجر المعتمدة فقط تظهر للزوار."/><Alert message={error}/><div className="filters"><button className={!filter ? 'filter active' : 'filter'} onClick={() => setFilter('')}>جميع الأنشطة</button>{activities.map(a => <button key={a.id} className={filter === a.slug ? 'filter active' : 'filter'} onClick={() => setFilter(a.slug)}>{a.name_ar}</button>)}</div><div className="events-grid">{stores.map(s => <article className="event-card" key={s.id}><div className="event-card-icon"><StoreIcon/></div><h3>{s.name}</h3><p>{s.activity?.name_ar}</p><span>متجر معتمد <Check size={16}/></span></article>)}</div>{stores.length === 0 && <div className="empty-state"><StoreIcon/><h3>لا توجد متاجر معتمدة في هذا القسم</h3><p>ستظهر المتاجر هنا بعد مراجعة الإدارة واعتمادها.</p></div>}</main></Layout>;
+    void api.get<Activity[]>('/api/v1/activities')
+      .then(r => setActivities(r.data))
+      .catch(err => setError(errorText(err)));
+  }, []);
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      const next = search.trim();
+      if (next === q) return;
+      if (next.length === 1) return; // Wait for at least two characters.
+      setPage(1);
+      setParams(old => {
+        const updated = new URLSearchParams(old);
+        if (next) updated.set('q', next); else updated.delete('q');
+        return updated;
+      }, { replace: true });
+    }, 300);
+    return () => window.clearTimeout(handle);
+  }, [search, q, setParams]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = new URLSearchParams({ page: String(page) });
+    if (filter) query.set('activity', filter);
+    if (q.length >= 2) query.set('q', q);
+    setLoading(true); setError('');
+    void api.get<Page<Store>>(`/api/v1/stores?${query.toString()}`, { signal: controller.signal })
+      .then(r => { setStores(r.data.data); setLastPage(r.data.last_page); })
+      .catch(err => {
+        if (!controller.signal.aborted) setError(errorText(err));
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [filter, q, page]);
+  const setFilter = (value: string) => {
+    setPage(1);
+    const updated = new URLSearchParams(params);
+    if (value) updated.set('activity', value); else updated.delete('activity');
+    setParams(updated);
+  };
+  return <Layout><main className="container content commerce-page">
+    <SectionTitle tag="سوق ليلتي" title="اكتشف متاجر المناسبات" intro="ابحث عن المتجر أو اختر نشاطًا. فقط المتاجر المعتمدة تظهر للزوار." />
+    <div className="market-search"><Search size={20}/><input aria-label="البحث عن متجر" placeholder="ابحث باسم المتجر أو نوع خدماته..." value={search} onChange={e => setSearch(e.target.value)} /></div>
+    <div className="filters" aria-label="تصفية حسب النشاط"><button className={!filter ? 'filter active' : 'filter'} onClick={() => setFilter('')}>جميع الأنشطة</button>{activities.map(a => <button key={a.id} className={filter === a.slug ? 'filter active' : 'filter'} onClick={() => setFilter(a.slug)}>{a.name_ar}</button>)}</div>
+    <Alert message={error}/>
+    {loading && <div className="commerce-skeleton" aria-label="جارٍ البحث عن المتاجر"/>}
+    {!loading && <div className="events-grid" aria-live="polite">{stores.map(s => <article className="event-card store-tile" key={s.id}><div className="event-card-icon"><StoreIcon/></div><h3>{s.name}</h3><p>{s.activity?.name_ar}</p><Link className="store-open-link" to={`/stores/${s.slug}`}>عرض المتجر والخدمات <ArrowLeft size={16}/></Link></article>)}</div>}
+    {!loading && stores.length === 0 && <div className="empty-state"><StoreIcon/><h3>لا توجد متاجر مطابقة</h3><p>جرّب اسمًا آخر أو اختر نشاطًا مختلفًا.</p><button className="btn btn-quiet" onClick={() => { setSearch(''); setParams({}); setPage(1); }}>إزالة عوامل التصفية</button></div>}
+    {!loading && lastPage > 1 && <nav aria-label="صفحات المتاجر" className="market-pagination"><button className="btn btn-quiet btn-sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>السابق</button><span>صفحة {page} من {lastPage}</span><button className="btn btn-quiet btn-sm" disabled={page >= lastPage} onClick={() => setPage(p => p + 1)}>التالي</button></nav>}
+  </main></Layout>;
 }
 
 function StoreDocuments({ store }: { store: Store }) {
@@ -135,9 +183,10 @@ function MerchantPage() {
   const load = async () => { const [a,b] = await Promise.all([api.get<Page<Store>>('/api/v1/my/stores'), api.get<Activity[]>('/api/v1/activities')]); setStores(a.data.data); setActivities(b.data); };
   useEffect(() => { void load().catch(err => setError(errorText(err))); }, []);
   async function submit(e: FormEvent) { e.preventDefault(); setError(''); setMessage(''); setBusy(true); try { await api.post('/api/v1/my/stores', {name,slug,activity_id:Number(activityId)}); setName(''); setSlug(''); setActivityId(''); setMessage('تم إنشاء طلب المتجر بنجاح، وهو بانتظار الاعتماد الإداري.'); await load(); } catch (err) { setError(errorText(err)); } finally { setBusy(false); } }
-  return <Layout><main className="container content"><SectionTitle tag="ليلتي للأعمال" title="إدارة متاجرك" intro="أنشئ طلب متجر مبدئيًا؛ لن يظهر للعامة قبل الاعتماد."/><Alert message={error}/>{message && <p className="success-note">{message}</p>}<div className="two-columns"><section className="panel"><h2>متاجري</h2>{stores.length ? stores.map(s => <div className="merchant-store-entry" key={s.id}><div className="item-line"><div><strong>{s.name}</strong><small>{s.activity?.name_ar}</small></div><span className="status-label">{s.status === 'approved' ? 'معتمد' : 'بانتظار الاعتماد'}</span></div><StoreDocuments store={s}/></div>) : <p className="muted">لا توجد متاجر مرتبطة بحسابك بعد.</p>}</section><aside className="panel"><h2>طلب إنشاء متجر</h2><form onSubmit={submit} className="stack"><label>اسم المتجر<input value={name} onChange={e => setName(e.target.value)} required minLength={2}/></label><label>اسم الرابط (بالإنجليزية)<input dir="ltr" value={slug} onChange={e => setSlug(e.target.value.toLowerCase())} placeholder="flora-events" pattern="[a-z0-9]+(-[a-z0-9]+)*" required/></label><label>نشاط المتجر<select value={activityId} onChange={e => setActivityId(e.target.value)} required><option value="">اختر النشاط</option>{activities.map(a => <option key={a.id} value={a.id}>{a.name_ar}</option>)}</select></label><Button loading={busy} type="submit">تقديم الطلب</Button></form><small>القاعات لا تستخدم كاشير. تفعيل عمليات البيع سيأتي بعد استكمال النظام المالي.</small></aside></div></main></Layout>;
+  return <Layout><main className="container content"><SectionTitle tag="ليلتي للأعمال" title="إدارة متاجرك" intro="أنشئ طلب متجر مبدئيًا؛ لن يظهر للعامة قبل الاعتماد."/><Alert message={error}/>{message && <p className="success-note">{message}</p>}<div className="two-columns"><section className="panel"><h2>متاجري</h2>{stores.length ? stores.map(s => <div className="merchant-store-entry" key={s.id}><div className="item-line"><div><strong>{s.name}</strong><small>{s.activity?.name_ar}</small></div><span className="status-label">{s.status === 'approved' ? 'معتمد' : 'بانتظار الاعتماد'}</span></div><div className="merchant-workbench-link"><Link className="btn btn-quiet btn-sm" to={`/merchant/stores/${s.id}`}>إدارة الطلبات والخدمات <ArrowLeft size={15}/></Link></div><StoreDocuments store={s}/></div>) : <p className="muted">لا توجد متاجر مرتبطة بحسابك بعد.</p>}</section><aside className="panel"><h2>طلب إنشاء متجر</h2><form onSubmit={submit} className="stack"><label>اسم المتجر<input value={name} onChange={e => setName(e.target.value)} required minLength={2}/></label><label>اسم الرابط (بالإنجليزية)<input dir="ltr" value={slug} onChange={e => setSlug(e.target.value.toLowerCase())} placeholder="flora-events" pattern="[a-z0-9]+(-[a-z0-9]+)*" required/></label><label>نشاط المتجر<select value={activityId} onChange={e => setActivityId(e.target.value)} required><option value="">اختر النشاط</option>{activities.map(a => <option key={a.id} value={a.id}>{a.name_ar}</option>)}</select></label><Button loading={busy} type="submit">تقديم الطلب</Button></form><small>القاعات لا تستخدم كاشير. تفعيل عمليات البيع سيأتي بعد استكمال النظام المالي.</small></aside></div></main></Layout>;
 }
+function StorefrontRoute() { const { user } = useAuth(); return <Layout><Storefront userId={user?.id ?? null}/></Layout>; }
 function NotFound() { return <Layout><main className="container content"><div className="empty-state"><CircleHelp/><h2>الصفحة غير موجودة</h2><Link to="/" className="btn">العودة للرئيسية</Link></div></main></Layout>; }
 export default function App() {
-  return <AuthProvider><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/stores" element={<StoresPage/>}/><Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/events/new" element={<Protected><NewEvent/></Protected>}/><Route path="/events/:id" element={<Protected><EventDetails/></Protected>}/><Route path="/merchant" element={<Protected><MerchantPage/></Protected>}/><Route path="*" element={<NotFound/>}/></Routes></AuthProvider>;
+  return <AuthProvider><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/stores" element={<StoresPage/>}/><Route path="/stores/:slug" element={<StorefrontRoute/>}/><Route path="/requests" element={<Protected><Layout><CustomerRequests/></Layout></Protected>}/><Route path="/merchant/stores/:id" element={<Protected><Layout><MerchantWorkbench/></Layout></Protected>}/><Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/events/new" element={<Protected><NewEvent/></Protected>}/><Route path="/events/:id" element={<Protected><EventDetails/></Protected>}/><Route path="/merchant" element={<Protected><MerchantPage/></Protected>}/><Route path="*" element={<NotFound/>}/></Routes></AuthProvider>;
 }
