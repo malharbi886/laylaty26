@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/activities', [StoreController::class, 'activities']);
 Route::get('/v1/stores', [StoreController::class, 'index']);
+Route::get('/v1/stores/{store}', [StoreController::class, 'publicShow']);
 Route::get('/v1/stores/{store}/items', [MerchantOperationsController::class, 'publicItems']);
 
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v1')->group(function (): void {
