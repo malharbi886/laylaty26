@@ -49,7 +49,7 @@ return new class extends Migration {
             $table->unsignedBigInteger('booking_resource_id');
             $table->foreign(['branch_id', 'store_id'])->references(['id', 'store_id'])
                 ->on('store_branches')->restrictOnDelete();
-            $table->foreign(['booking_resource_id', 'store_id', 'branch_id'])
+            $table->foreign(['booking_resource_id', 'store_id', 'branch_id'], 'booking_resource_tenant_fk')
                 ->references(['id', 'store_id', 'branch_id'])->on('booking_resources')->restrictOnDelete();
             $table->foreignId('service_request_id')->unique()->constrained('service_requests')->restrictOnDelete();
             $table->foreignId('customer_id')->constrained('users')->restrictOnDelete();
