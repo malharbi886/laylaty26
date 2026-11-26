@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\BranchStaffController;
+use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\ServiceRequestController;
 use App\Http\Controllers\Api\EventInvitationController;
 use App\Http\Controllers\Api\EventTaskController;
@@ -15,6 +17,24 @@ Route::get('/v1/stores', [StoreController::class, 'index']);
 Route::get('/v1/stores/{slug}', [CatalogController::class, 'publicStore'])->where('slug', '[a-z0-9-]+');
 
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v1')->group(function (): void {
+    // Branch/staff onboarding and branch-scoped appointment engine (no hall bookings).
+    Route::get('/my/staff-invitations', [BranchStaffController::class, 'invitations']);
+    Route::post('/my/staff-invitations/{invitation}/accept', [BranchStaffController::class, 'accept']);
+    Route::post('/my/staff-invitations/{invitation}/decline', [BranchStaffController::class, 'decline']);
+    Route::get('/my/stores/{store}/branches', [BranchStaffController::class, 'branches']);
+    Route::post('/my/stores/{store}/branches', [BranchStaffController::class, 'createBranch']);
+    Route::patch('/my/stores/{store}/branches/{branch}', [BranchStaffController::class, 'updateBranch']);
+    Route::get('/my/stores/{store}/staff', [BranchStaffController::class, 'staff']);
+    Route::post('/my/stores/{store}/staff/invitations', [BranchStaffController::class, 'invite'])->middleware('throttle:10,1');
+    Route::get('/my/stores/{store}/resources', [AppointmentController::class, 'resources']);
+    Route::post('/my/stores/{store}/resources', [AppointmentController::class, 'createResource']);
+    Route::patch('/my/stores/{store}/resources/{resource}', [AppointmentController::class, 'updateResource']);
+    Route::get('/my/stores/{store}/bookings', [AppointmentController::class, 'index']);
+    Route::get('/my/stores/{store}/occupied', [AppointmentController::class, 'occupied']);
+    Route::post('/my/stores/{store}/bookings', [AppointmentController::class, 'create']);
+    Route::patch('/my/stores/{store}/bookings/{booking}/reschedule', [AppointmentController::class, 'reschedule']);
+    Route::patch('/my/stores/{store}/bookings/{booking}/status', [AppointmentController::class, 'status']);
+    Route::get('/my/bookings', [AppointmentController::class, 'mine']);
     Route::get('/me', function (Request $request) {
         return $request->user()->only(['id', 'name', 'email', 'membership_number']);
     });

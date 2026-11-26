@@ -64,3 +64,22 @@ export function moneySAR(value: string | number | null | undefined): string {
   if (value == null || value === '') return 'السعر حسب الاتفاق';
   return `${Number(value).toLocaleString('ar-SA', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} ر.س`;
 }
+
+export type StoreBranch = { id: number; store_id: number; name: string; city: string | null; active: boolean };
+export type BookingResource = { id: number; store_id: number; branch_id: number; name: string; kind: 'staff_slot' | 'room' | 'equipment' | 'service_slot'; active: boolean };
+export type AppointmentBooking = {
+  id: number; store_id: number; branch_id: number; booking_resource_id: number;
+  service_request_id: number; customer_id: number; start_at: string; end_at: string;
+  status: 'confirmed' | 'completed' | 'cancelled';
+  resource?: Pick<BookingResource, 'id' | 'name'>;
+  branch?: Pick<StoreBranch, 'id' | 'name'>;
+};
+export type StoreStaff = { id: number; user_id: number; branch_id: number | null; employee_number: string | null; role: string; active: boolean; user?: { id: number; name: string; membership_number: string | null } };
+export type StaffInvitation = { id: number; store_id: number; branch_id: number; employee_number: string; role: string; status: 'pending' | 'accepted' | 'declined'; store?: Pick<Store, 'id' | 'name'>; branch?: Pick<StoreBranch, 'id' | 'name'> };
+
+export function riyadhDate(value: string): string {
+  return new Date(value).toLocaleDateString('ar-SA-u-ca-gregory', {timeZone:'Asia/Riyadh', day:'numeric', month:'long', year:'numeric'});
+}
+export function riyadhTime(value: string): string {
+  return new Date(value).toLocaleTimeString('ar-SA', {timeZone:'Asia/Riyadh', hour:'2-digit', minute:'2-digit'});
+}

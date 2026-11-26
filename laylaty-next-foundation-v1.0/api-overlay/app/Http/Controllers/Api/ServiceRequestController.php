@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CatalogItem;
+use App\Models\AppointmentBooking;
+use App\Models\AppointmentAuditLog;
 use App\Models\Event;
 use App\Models\ServiceRequest;
 use App\Models\Store;
@@ -91,10 +93,22 @@ class ServiceRequestController extends Controller
     public function cancel(Request $request, ServiceRequest $serviceRequest): JsonResponse
     {
         abort_unless((int) $serviceRequest->customer_id === (int) $request->user()->id, 404);
-        DB::transaction(function () use ($serviceRequest): void {
+        DB::transaction(function () use ($serviceRequest, $request): void {
             $locked = ServiceRequest::whereKey($serviceRequest->id)->lockForUpdate()->firstOrFail();
             abort_unless(in_array($locked->status, ['new', 'confirmed'], true), 409);
             $locked->update(['status' => 'cancelled']);
+            // Cancel the confirmed appointment in the same transaction, releasing its resource.
+            $booking = AppointmentBooking::where('service_request_id', $locked->id)
+                ->lockForUpdate()->first();
+            if ($booking && $booking->status === 'confirmed') {
+                $booking->update(['status' => 'cancelled', 'updated_by' => $request->user()->id]);
+                AppointmentAuditLog::create([
+                    'appointment_booking_id' => $booking->id, 'store_id' => $booking->store_id,
+                    'actor_id' => $request->user()->id,
+                    'employee_number' => 'CUSTOMER', 'action' => 'customer_cancelled',
+                    'from_status' => 'confirmed', 'to_status' => 'cancelled',
+                ]);
+            }
             $this->reopenOwnTaskIfNeeded($locked);
         });
         return response()->json(['ok' => true]);
