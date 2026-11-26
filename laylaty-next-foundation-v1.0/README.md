@@ -79,3 +79,14 @@ TESTING.md           فحوص التحقق قبل الإنتاج
 هذه ليست منصة مالية جاهزة أو تطبيق iOS/Android. لا يتوفر حتى الآن اعتماد إداري للمتاجر، الكاشير، الفواتير الضريبية، حجوزات القاعات المتزامنة، المحافظ المالية، إدارة الفروع التفصيلية، البحث المتقدم، ولا ربط التطبيق القديم.
 
 نجح GitHub Actions في إجراء **24 اختبار Laravel (83 تحققًا) على SQLite مؤقتة** ونجح **بناء React/TypeScript**. لم يتم بعد اختبار MySQL أو تشغيل نسخة staging أو الإنتاج؛ راجع `QUALITY_V1_1.md` و`TESTING.md`.
+
+
+## Laylaty Next v1.2 — Scheduling & Branch Operations
+
+- Merchant calendar at `/merchant/stores/:id/schedule`: branch selection, appointment resources, conflict checks, rescheduling and audit log with employee number.
+- Accepted service requests can be assigned to one confirmed appointment; a customer sees their appointments at `/appointments`.
+- Staff join only after accepting a membership-number invitation; branch-scoped scheduling permissions.
+- Appointments are booked in `Asia/Riyadh` local time and stored as UTC. This MVP shows occupied slots **only**, not independently verified opening hours.
+- Halls retain their **separate program**; no real payments or POS transactions are made.
+- Isolated GitHub Actions run 45815805405 passed **36 Laravel tests / 129 assertions on SQLite** and **36 / 129 on MySQL 8**, and React/TypeScript compiled successfully.
+- See `DEVELOPMENT_V1_2.md` and `QUALITY_V1_2.md` for deployment gates. No production migrations or live deployments.
