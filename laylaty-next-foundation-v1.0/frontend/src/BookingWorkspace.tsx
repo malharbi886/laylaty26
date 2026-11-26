@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CalendarClock, CalendarDays, CheckCircle2, Clock3, MapPin, Plus, ShieldCheck, Users, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarClock, CalendarDays, CheckCircle2, Clock3, MapPin, Plus, ShieldCheck, Users } from 'lucide-react';
 import { api, errorText, riyadhDate, riyadhTime, type AppointmentBooking, type BookingResource, type ServiceRequest, type Page, type Store, type StoreBranch, type StoreStaff } from './api';
 
 type Mode = 'calendar' | 'resources' | 'team';
