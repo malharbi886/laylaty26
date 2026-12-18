@@ -58,10 +58,39 @@ with tempfile.TemporaryDirectory(prefix="laylaty-smoke-") as storage:
         assert "LAYLATY_AI" in initial
         print("PASS merchant web form loads on localhost")
 
+        # Any proxy/forwarding header must be refused even from loopback.
+        for header in ("X-Forwarded-For", "X-Real-IP", "Forwarded"):
+            try:
+                opener.open(urllib.request.Request(base, headers={header: "203.0.113.9"}), timeout=5)
+                raise AssertionError("proxied request was served")
+            except urllib.error.HTTPError as err:
+                assert err.code == 403
+        print("PASS proxied requests refused")
+
+        # CSP nonce is random per request and matches the inline tags.
+        nonces = []
+        for _ in range(2):
+            with opener.open(base, timeout=5) as response:
+                csp = response.headers["Content-Security-Policy"]
+                page = response.read().decode("utf-8")
+            m = re.search(r"script-src 'nonce-([a-f0-9]{32})'", csp)
+            assert m and f'nonce="{m.group(1)}"' in page and "demo-style" not in page
+            nonces.append(m.group(1))
+        assert nonces[0] != nonces[1]
+        print("PASS per-request CSP nonce")
+
         # A forged admin review from merchant mode must not pass.
         result = post({"action": "review", "id": "bogus", "version": "0", "decision": "approve"})
         assert "لم يُنفذ الإجراء" in result
-        print("PASS merchant mode cannot review")
+        assert "Forbidden action" not in result
+        print("PASS merchant mode cannot review (generic error, no exception text)")
+
+        # Admin role switch needs the random per-session admin token.
+        result = post({"action": "switch-role", "role": "admin"})
+        assert "لم يُنفذ الإجراء" in result and "مراجعة طلبات التجار" not in result
+        result = post({"action": "switch-role", "role": "admin", "admin_token": "0" * 64})
+        assert "لم يُنفذ الإجراء" in result and "مراجعة طلبات التجار" not in result
+        print("PASS admin switch without valid session token denied")
 
         # Reject CSRF tokens even for synthetic merchant requests.
         result = post({"action": "submit", "business": "Forge", "services[]": ["LAYLATY_AI"]},
@@ -81,7 +110,9 @@ with tempfile.TemporaryDirectory(prefix="laylaty-smoke-") as storage:
         assert "لم يُنفذ الإجراء" in result
         print("PASS duplicate active application rejected")
 
-        result = post({"action": "switch-role", "role": "admin"})
+        page = get()
+        admin_token = re.search(r'name="admin_token" value="([a-f0-9]{64})"', page).group(1)
+        result = post({"action": "switch-role", "role": "admin", "admin_token": admin_token}, csrf=token(page))
         assert "مراجعة طلبات التجار" in result and "متجر تجريبي" in result
         m = re.search(r'name="id" value="(request-[a-f0-9]+)"', result)
         assert m
@@ -145,4 +176,4 @@ with tempfile.TemporaryDirectory(prefix="laylaty-smoke-") as storage:
             except subprocess.TimeoutExpired:
                 server.kill()
                 server.wait(timeout=5)
-print("TOTAL 14 HTTP flow checks passed")
+print("TOTAL 17 HTTP flow checks passed")

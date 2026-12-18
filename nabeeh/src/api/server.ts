@@ -12,6 +12,8 @@ import { ConnectorDenied } from "../core/connectors.ts";
 import { ProofRejected } from "../core/installation-proof.ts";
 import type { NabeehQuickConnect } from "../core/quick-connect.ts";
 import type { VerifiedInstallationGrants } from "../core/verified-grants.ts";
+import { TokenBucketRateLimiter, rateLimitKey } from "./rate-limit.ts";
+import type { RateLimitOptions } from "./rate-limit.ts";
 
 export type NabeehPrincipal = Readonly<{ tenantId: string; actorId: string }>;
 export interface SessionIdentity {
@@ -23,9 +25,11 @@ export interface NabeehApiDeps {
   identity: SessionIdentity;
   quickConnect: NabeehQuickConnect;
   grants: VerifiedInstallationGrants;
+  rateLimit?: RateLimitOptions;
 }
-function respond(res: ServerResponse, code: number, data: unknown): void {
+function respond(res: ServerResponse, code: number, data: unknown, extra: Record<string,string> = {}): void {
   res.writeHead(code, {
+    ...extra,
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -54,10 +58,14 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 }
 class ClientInputError extends Error {}
 class SessionRejected extends Error {}
+const TENANT_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function validatePrincipal(p: NabeehPrincipal): NabeehPrincipal {
   const id=/^[a-z0-9][a-z0-9-]{2,79}$/;
-  if (!p || typeof p.tenantId !== "string" || !id.test(p.tenantId)
-       || typeof p.actorId !== "string" || !id.test(p.actorId)) throw new SessionRejected();
+  if (!p || typeof p.actorId !== "string" || !id.test(p.actorId)) throw new SessionRejected();
+  // Tenant IDs are lowercase UUIDs (same format as the persistent store); anything else is rejected.
+  if (typeof p.tenantId !== "string" || !TENANT_UUID.test(p.tenantId)) {
+    throw new ClientInputError("Invalid tenant id");
+  }
   return p;
 }
 function storeId(path: string): string | null {
@@ -65,16 +73,29 @@ function storeId(path: string): string | null {
   return match?.[1] ?? null;
 }
 
-/** No cross-origin access is enabled: wire a trusted, CSRF-protected UI gateway. */
+/**
+ * DEV/TEST ONLY: backed by the in-memory ConnectorRegistry and
+ * VerifiedInstallationGrants, which lose state on restart and are not shared
+ * across processes. Production MUST use createNabeehPersistentApi
+ * (persistent-server.ts). No cross-origin access is enabled.
+ */
 export function createNabeehApi(deps: NabeehApiDeps): Server {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("server.ts is dev-only (in-memory stores); use createNabeehPersistentApi in production");
+  }
   if (!deps?.identity || !deps?.quickConnect || !deps?.grants) {
     throw new TypeError("Trusted dependencies are required");
   }
+  const limiter=new TokenBucketRateLimiter(deps.rateLimit);
   return createServer(async (req,res) => {
     try {
       const url = new URL(req.url ?? "/", "http://nabeeh.internal");
       if (url.pathname === "/healthz" && req.method === "GET") {
         respond(res,200,{ok:true,service:"nabeeh-api-prototype"});return;
+      }
+      const retryAfter=limiter.take(rateLimitKey(req,url.pathname));
+      if (retryAfter>0) {
+        respond(res,429,{error:"RATE_LIMITED"},{"Retry-After":String(retryAfter)});return;
       }
       if (url.search || url.hash || url.pathname.includes("%")) {
         throw new ClientInputError("Unsupported URL");
@@ -85,9 +106,10 @@ export function createNabeehApi(deps: NabeehApiDeps): Server {
       const isDelete=requestedStore && req.method==="DELETE";
       if (!isCreate && !isStatus && !isDelete) {respond(res,404,{error:"NOT_FOUND"});return;}
       // Identity is resolved from trusted server session, NOT from JSON/query.
-      let principal: NabeehPrincipal;
-      try { principal=validatePrincipal(await deps.identity.authenticate(req)); }
+      let authenticated: NabeehPrincipal;
+      try { authenticated=await deps.identity.authenticate(req); }
       catch { throw new SessionRejected(); }
+      const principal=validatePrincipal(authenticated);
       if (isStatus) {
         const state=await deps.quickConnect.status({
           ...principal,externalStoreId:requestedStore,

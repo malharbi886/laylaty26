@@ -8,9 +8,35 @@ For MySQL / PostgreSQL (adapt column syntax for your selected engine):
 ```sql
 CREATE TABLE webhook_replay_keys (
     event_key CHAR(64) PRIMARY KEY,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    status VARCHAR(16) NOT NULL DEFAULT 'processing'
+        CHECK (status IN ('processing', 'processed', 'failed')),
+    lease_expires_at BIGINT NULL,          -- unix seconds; set while 'processing'
+    attempts INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at BIGINT NULL                 -- unix seconds
 );
+CREATE INDEX webhook_replay_keys_status_lease ON webhook_replay_keys (status, lease_expires_at);
 ```
+
+If an earlier draft of this table (event_key, created_at only) was created in a
+test database, add the new columns instead of recreating it (existing rows are
+treated as already processed, preserving their duplicate protection):
+
+```sql
+ALTER TABLE webhook_replay_keys ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'processed';
+ALTER TABLE webhook_replay_keys ALTER COLUMN status SET DEFAULT 'processing'; -- PostgreSQL syntax
+ALTER TABLE webhook_replay_keys ADD COLUMN lease_expires_at BIGINT NULL;
+ALTER TABLE webhook_replay_keys ADD COLUMN attempts INT NOT NULL DEFAULT 1;
+ALTER TABLE webhook_replay_keys ADD COLUMN updated_at BIGINT NULL;
+```
+
+## Status lifecycle
+
+`reserve()` inserts the key as `processing` with a lease (default 300 s). The
+consumer calls `markProcessed()` after the event is durably handled, or
+`release()` / `markFailed()` on failure so the provider retry is accepted.
+A `processing` row whose lease expired (crashed worker) is re-claimed atomically
+by the next `reserve()`. `processed` keys always reject duplicates.
 
 ## Production delivery invariant
 

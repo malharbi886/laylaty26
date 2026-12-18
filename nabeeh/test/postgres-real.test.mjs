@@ -49,14 +49,11 @@ test("REAL isolated PostgreSQL tenant storage and signed one-click installation"
     // Only disposable Github CI PostgreSQL is migrated (not Laylaty, not staging).
     await admin.query(schema);
     await admin.query(`CREATE ROLE nabeeh_ci_app LOGIN PASSWORD 'temporary-ci-app-only'`);
+    // 0002: nonce RLS + least-privilege group roles; the CI login only gets membership.
+    await admin.query(await readFile(new URL("../database/0002_nonce_rls_and_grants.sql",import.meta.url),"utf8"));
     await admin.query(`GRANT CONNECT ON DATABASE nabeeh_ci TO nabeeh_ci_app`);
     await admin.query(`GRANT USAGE ON SCHEMA public TO nabeeh_ci_app`);
-    await admin.query(`GRANT SELECT ON nabeeh_organizations,nabeeh_memberships,nabeeh_catalog_products TO nabeeh_ci_app`);
-    await admin.query(`GRANT SELECT,INSERT ON nabeeh_connector_installations TO nabeeh_ci_app`);
-    await admin.query(`GRANT UPDATE(status,revoked_at,updated_at) ON nabeeh_connector_installations TO nabeeh_ci_app`);
-    await admin.query(`GRANT INSERT ON nabeeh_audit_events TO nabeeh_ci_app`);
-    await admin.query(`GRANT INSERT ON nabeeh_installation_nonces TO nabeeh_ci_app`);
-    await admin.query(`GRANT SELECT(nonce_digest) ON nabeeh_installation_nonces TO nabeeh_ci_app`);
+    await admin.query(`GRANT nabeeh_app TO nabeeh_ci_app`);
 
     await admin.query(`INSERT INTO nabeeh_organizations(id,display_name) VALUES
       ($1,'شركة الورد التجريبية'),($2,'شركة الحلويات التجريبية')`,[ROSE,CAKE]);

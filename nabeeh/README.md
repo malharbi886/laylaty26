@@ -52,4 +52,10 @@ Use current stable patches; do not pin unverified library versions. Distinctive 
 - No write/checkout/refund permissions in MVP.
 - External Laylaty store IDs remain reserved after revocation; no silent tenant takeover.
 
+## HTTP servers: dev vs production
+- `src/api/server.ts` (`createNabeehApi`) is **dev/test only**. It runs on the in-memory `ConnectorRegistry` (`src/core/connectors.ts`) and `VerifiedInstallationGrants` (`src/core/verified-grants.ts`), which lose all state on restart and are not shared between processes. It refuses to start when `NODE_ENV=production`.
+- **Production must use `src/api/persistent-server.ts` (`createNabeehPersistentApi`)** with NABEEH JWT identity and the NABEEH-owned PostgreSQL storage (`database/0001_*.sql` then `database/0002_*.sql`, with login roles granted `nabeeh_app` / `nabeeh_maintenance`).
+- Both servers apply an in-memory per-IP+route token-bucket rate limit (per process; add a shared limiter at the gateway when running several instances). Tenant IDs must be UUIDs.
+- Schedule `SELECT nabeeh_purge_expired_installation_nonces();` as the maintenance role to remove expired nonces.
+
 Documented 2026-11-17; architecture and versions must be validated during implementation.

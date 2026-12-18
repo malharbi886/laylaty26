@@ -10,14 +10,19 @@ import { ConnectorDenied } from "../core/connectors.ts";
 import { ProofRejected } from "../core/installation-proof.ts";
 import { NabeehAuthenticationRejected } from "./jwt-identity.ts";
 import { NabeehPgConnections } from "../storage/postgres-connections.ts";
+import { TenantStorageDenied } from "../storage/postgres-tenant.ts";
+import { TokenBucketRateLimiter, rateLimitKey } from "./rate-limit.ts";
+import type { RateLimitOptions } from "./rate-limit.ts";
 
 export type PersistentApiDeps=Readonly<{
   identity:SessionIdentity;
   connections:NabeehPgConnections;
+  rateLimit?:RateLimitOptions;
 }>;
 
-function response(res:ServerResponse,status:number,body:unknown):void {
+function response(res:ServerResponse,status:number,body:unknown,extra:Record<string,string>={}):void {
   res.writeHead(status,{
+    ...extra,
     "Content-Type":"application/json; charset=utf-8",
     "Cache-Control":"no-store",
     "X-Content-Type-Options":"nosniff",
@@ -49,11 +54,16 @@ function storeId(path:string):string|null{
 }
 export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
   if(!deps?.identity || !deps?.connections)throw new TypeError("Authentication and independent DB are required");
+  const limiter=new TokenBucketRateLimiter(deps.rateLimit);
   const server=createServer(async(req,res)=>{
     try {
       const url=new URL(req.url??"/","http://nabeeh.internal");
       if(url.pathname==="/healthz" && req.method==="GET"){
         response(res,200,{ok:true,service:"nabeeh-persistent-api-prototype"});return;
+      }
+      const retryAfter=limiter.take(rateLimitKey(req,url.pathname));
+      if(retryAfter>0){
+        response(res,429,{error:"RATE_LIMITED"},{"Retry-After":String(retryAfter)});return;
       }
       if(url.search || url.hash || url.pathname.includes("%"))throw new InputRejected();
       const id=storeId(url.pathname);
@@ -96,7 +106,7 @@ export function createNabeehPersistentApi(deps:PersistentApiDeps):Server {
     }catch(err){
       if(err instanceof InputRejected)response(res,400,{error:"INVALID_REQUEST"});
       else if(err instanceof NabeehAuthenticationRejected)response(res,401,{error:"AUTHENTICATION_REQUIRED"});
-      else if(err instanceof ProofRejected || err instanceof ConnectorDenied)
+      else if(err instanceof ProofRejected || err instanceof ConnectorDenied || err instanceof TenantStorageDenied)
         response(res,403,{error:"NOT_AUTHORIZED"});
       else response(res,500,{error:"INTERNAL_ERROR"});
     }
