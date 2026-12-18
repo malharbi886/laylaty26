@@ -15,6 +15,11 @@ LAYLATY_LOCAL_DEMO=1 php -S 127.0.0.1:8765 -t laylaty-ai/saas/demo-server
 
 Open `http://127.0.0.1:8765/`.
 
+Safety gates: nothing runs without the explicit demo-mode flag `LAYLATY_LOCAL_DEMO=1`;
+requests carrying proxy headers (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, ...) are refused;
+switching to the synthetic admin role requires a random per-session token embedded in the page;
+error details are written to the server log only; the CSP nonce is random per request.
+
 - Switch to **synthetic merchant**.
 - Enter a fictional business name; tick one or more of the five services; submit.
 - Switch to **synthetic administrator**; approve or reject. A rejected application is never activated.

@@ -4,15 +4,26 @@ declare(strict_types=1);
  * LOCAL DEMO ONLY. Merchant and administrator roles are deliberately selectable
  * without authentication. NEVER expose this endpoint to a network.
  */
+// Any forwarding header means a proxy may sit in front of us: REMOTE_ADDR would
+// then be the proxy's loopback address, so refuse instead of trusting it.
+$proxyHeaders = ['HTTP_X_FORWARDED_FOR','HTTP_X_REAL_IP','HTTP_FORWARDED','HTTP_X_FORWARDED_HOST',
+    'HTTP_X_FORWARDED_PROTO','HTTP_CLIENT_IP','HTTP_X_CLIENT_IP','HTTP_TRUE_CLIENT_IP','HTTP_CF_CONNECTING_IP'];
+$proxied = false;
+foreach ($proxyHeaders as $proxyHeader) {
+    if (isset($_SERVER[$proxyHeader])) { $proxied = true; break; }
+}
+// LAYLATY_LOCAL_DEMO=1 is the explicit opt-in demo-mode flag; without it nothing runs.
 if (getenv('LAYLATY_LOCAL_DEMO') !== '1'
+    || $proxied
     || !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)
     || !preg_match('/^(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::[0-9]{1,5})?$/D', $_SERVER['HTTP_HOST'] ?? '')) {
     http_response_code(403);
     exit('Local demo only');
 }
+$nonce = bin2hex(random_bytes(16)); // fresh per request
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'none'; style-src 'nonce-demo-style'; script-src 'nonce-demo-script'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'nonce-{$nonce}'; script-src 'nonce-{$nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 session_set_cookie_params(['httponly'=>true,'samesite'=>'Strict','secure'=>false]);
@@ -24,6 +35,8 @@ use CustomerAI\SaaS\DemoLaylatyMerchantOnboarding;
 use CustomerAI\SaaS\DemoPersistentMerchantApplications;
 
 $csrf = $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+// Separate random per-session token required to enter the synthetic admin role.
+$adminSwitchToken = $_SESSION['demo_admin_token'] ??= bin2hex(random_bytes(32));
 $role = $_SESSION['demo_role'] ?? 'merchant';
 $actor = $role === 'admin' ? 'sample-admin' : 'sample-merchant';
 $storageDir = getenv('LAYLATY_DEMO_STORAGE_DIR') ?: sys_get_temp_dir();
@@ -49,6 +62,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '')==='POST') {
         if ($action === 'switch-role') {
             $requested = $_POST['role'] ?? '';
             if (!in_array($requested,['merchant','admin'],true)) throw new DomainException('Invalid role');
+            if ($requested === 'admin' && (getenv('LAYLATY_LOCAL_DEMO') !== '1'
+                || !hash_equals($adminSwitchToken, (string)($_POST['admin_token'] ?? '')))) {
+                throw new DomainException('Admin demo role denied');
+            }
             $_SESSION['demo_role']=$requested;
         } elseif ($action === 'submit' && $role === 'merchant') {
             $name=(string)($_POST['business'] ?? '');
@@ -65,7 +82,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '')==='POST') {
         }
         $_SESSION['flash']='تم تنفيذ الإجراء التجريبي بنجاح.';
     } catch (Throwable $e) {
-        $_SESSION['flash']='لم يُنفذ الإجراء: '. $e->getMessage();
+        // Details stay in the server log; the browser gets a generic message.
+        error_log('laylaty demo action rejected: '.get_class($e).': '.$e->getMessage());
+        $_SESSION['flash']='لم يُنفذ الإجراء. تحقق من البيانات وحاول مرة أخرى.';
     }
     go();
 }
@@ -88,8 +107,8 @@ if ($role==='merchant' && !$activeMerchant && ($_SERVER['REQUEST_METHOD'] ?? '')
         .'<input type="hidden" name="action" value="submit">';
     if (!str_contains($html,$formTag)) {http_response_code(500);exit('Demo form incompatible');}
     $html=str_replace($formTag,$secureTag,$html);
-    $html=str_replace('<style>','<style nonce="demo-style">',$html);
-    $html=str_replace('<script>','<script nonce="demo-script">',$html);
+    $html=str_replace('<style>','<style nonce="'.h($nonce).'">',$html);
+    $html=str_replace('<script>','<script nonce="'.h($nonce).'">',$html);
     $html=str_replace('نسخة تفاعلية للمعاينة فقط:', 'نسخة متصلة بخادم تجريبي محلي فقط:', $html);
     $html=str_replace('لا يتصل هذا النموذج بقاعدة بيانات ليلتي، ولا يرفع المستندات، ولا ينشئ طلبًا حقيقيًا. زر الإرسال الأخير يعرض تأكيد معاينة فقط.',
       'يُحفظ اسم المتجر والخدمات المختارة فقط داخل ملف تجريبي على جهازك. لا تُرفع المستندات ولا تُخزَّن بيانات التواصل، ولا يُرسَل شيء إلى منصة ليلتي الفعلية.', $html);
@@ -105,7 +124,7 @@ if ($role==='merchant' && !$activeMerchant && ($_SERVER['REQUEST_METHOD'] ?? '')
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ليلتي | تجربة التسجيل وموافقة الإدارة</title>
-<style nonce="demo-style">
+<style nonce="<?=h($nonce)?>">
 :root{font-family:Tahoma,Arial,sans-serif;color:#30252b;background:#faf7f8}*{box-sizing:border-box}body{margin:0}
 header{padding:23px 5%;background:#681B3B;color:white;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
 header strong{font-size:27px}main{max-width:1100px;margin:25px auto;padding:0 18px}.panel{background:white;border:1px solid #eddee5;border-radius:16px;padding:25px;margin-bottom:18px}
@@ -125,6 +144,7 @@ button.alt{background:white;color:#681B3B}.actions{display:flex;flex-wrap:wrap;g
 <p class="notice">هذا نموذج تجريبي محلي. يمكنك تبديل الدور بين «تاجر تجريبي» و«إدارة تجريبية» لاختبار الإجراءات فقط؛ لا توجد مصادقة حقيقية أو رفع مستندات أو اشتراكات مدفوعة، ويجب عدم نشره على الإنترنت.</p>
 <form method="post">
 <input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="switch-role">
+<input type="hidden" name="admin_token" value="<?=h($adminSwitchToken)?>">
 <div class="actions">
 <button name="role" value="merchant" class="<?=$role==='merchant'?'':'alt'?>">التاجر التجريبي</button>
 <button name="role" value="admin" class="<?=$role==='admin'?'':'alt'?>">إدارة ليلتي التجريبية</button>
